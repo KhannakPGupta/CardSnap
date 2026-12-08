@@ -1,25 +1,55 @@
-import React, { useState, useEffect } from 'react';
-import Sidebar from './components/Sidebar';
+import React, { useState, useEffect, useRef } from 'react';
 import Dashboard from './components/Dashboard';
 import NetworkAnalytics from './components/NetworkAnalytics';
 import LedgerHistory from './components/LedgerHistory';
 import ContactGeoMap from './components/ContactGeoMap';
 import ScanModal from './components/ScanModal';
-import { fetchConfigStatus, fetchContacts, IS_LOCAL_ENV } from './services/api';
-import { CreditCard, PlusCircle, Users, BarChart3, Cpu, Wifi, Activity, Sparkles, Layers, ShieldAlert, Database, Map, RefreshCw } from 'lucide-react';
+import {
+  fetchConfigStatus,
+  fetchContacts,
+  fetchLedgers,
+  activateLedger,
+  IS_LOCAL_ENV,
+} from './services/api';
+import { normalizeCardImage } from './utils/imageNormalize';
+import {
+  Users,
+  BarChart3,
+  Map,
+  Database,
+  Plus,
+  RefreshCw,
+  ShieldAlert,
+  ChevronDown,
+  FileSpreadsheet,
+} from 'lucide-react';
+
+function formatLedgerDisplayName(filename, isActive) {
+  if (isActive || filename === 'CardSnap_Contacts.xlsx') return 'Active Contacts';
+  return filename
+    .replace(/^CardSnap_Contacts_/, '')
+    .replace(/^CardSnap_/, '')
+    .replace(/\.xlsx$/i, '')
+    .replace(/_/g, ' ');
+}
 
 export default function App() {
   const [configStatus, setConfigStatus] = useState(null);
   const [contacts, setContacts] = useState([]);
-  const [activeView, setActiveView] = useState('contacts'); // 'contacts' | 'analytics'
+  const [ledgers, setLedgers] = useState([]);
+  const [switchingLedger, setSwitchingLedger] = useState(false);
+  const [activeView, setActiveView] = useState('contacts');
   const [scanModalOpen, setScanModalOpen] = useState(false);
-  const [backendStatus, setBackendStatus] = useState('connecting'); // 'connecting' | 'online' | 'offline'
+  const [pendingQuickFile, setPendingQuickFile] = useState(null);
+  const [backendStatus, setBackendStatus] = useState('connecting');
+  const [dataVersion, setDataVersion] = useState(0);
+
+  const quickCameraInputRef = useRef(null);
 
   const loadData = async () => {
     setBackendStatus((prev) => (prev === 'online' ? 'online' : 'connecting'));
     let isOnline = true;
-    
-    // 1. Fetch Config Status (with automatic cold-start retry)
+
     try {
       const statusRes = await fetchConfigStatus();
       setConfigStatus(statusRes);
@@ -31,11 +61,15 @@ export default function App() {
       isOnline = false;
     }
 
-    // 2. Fetch Contacts (only if backend responded)
     if (isOnline) {
       try {
-        const contactsRes = await fetchContacts();
+        const [contactsRes, ledgersRes] = await Promise.all([
+          fetchContacts(),
+          fetchLedgers().catch(() => ({ ledgers: [] })),
+        ]);
         setContacts(contactsRes.contacts || []);
+        setLedgers(ledgersRes.ledgers || []);
+        setDataVersion((v) => v + 1);
       } catch (err) {
         console.error('Failed to load contacts:', err);
         isOnline = false;
@@ -45,212 +79,274 @@ export default function App() {
     setBackendStatus(isOnline ? 'online' : 'offline');
   };
 
-  const backendOnline = backendStatus === 'online';
-
   useEffect(() => {
     loadData();
   }, []);
 
-  const handleContactSaved = () => {
-    loadData();
+  const handleLedgerSwitch = async (e) => {
+    const filename = e.target.value;
+    const active = ledgers.find((l) => l.is_active);
+    if (!filename || (active && active.filename === filename)) return;
+
+    setSwitchingLedger(true);
+    try {
+      await activateLedger(filename);
+      await loadData();
+    } catch (err) {
+      alert(err.message || 'Failed to switch ledger');
+    } finally {
+      setSwitchingLedger(false);
+    }
   };
 
+  const handleTriggerPhotoCapture = () => {
+    quickCameraInputRef.current?.click();
+  };
+
+  const handleQuickCameraChange = async (e) => {
+    const rawFile = e.target.files?.[0];
+    e.target.value = '';
+    if (!rawFile) return;
+
+    const normalized = await normalizeCardImage(rawFile, { maxDim: 1600, quality: 0.9 });
+    setPendingQuickFile(normalized);
+    setScanModalOpen(true);
+  };
+
+  const handleCloseScanModal = () => {
+    setScanModalOpen(false);
+    setPendingQuickFile(null);
+  };
+
+  const activeLedger = ledgers.find((l) => l.is_active);
+  const navItems = [
+    { key: 'contacts', label: 'Directory', icon: Users, count: contacts.length },
+    { key: 'analytics', label: 'Analytics', icon: BarChart3 },
+    { key: 'geomap', label: 'Map', icon: Map },
+    { key: 'history', label: 'Ledgers', icon: Database },
+  ];
+
   return (
-    <div className="min-h-screen flex bg-[#05070d] text-slate-100 selection:bg-cyan-500 selection:text-black font-sans cyber-grid">
-      
-      {/* Desktop Sidebar */}
-      <Sidebar
-        activeView={activeView}
-        onViewChange={setActiveView}
-        onOpenScan={() => setScanModalOpen(true)}
-        contactCount={contacts.length}
-        googleSheetsConfigured={configStatus?.google_sheets_configured}
-        spreadsheetId={configStatus?.spreadsheet_id}
+    <div className="min-h-screen flex flex-col bg-[#F6F5F2] text-[#18181B] selection:bg-[#7F1D3A] selection:text-white">
+      {/* Hidden 1-tap camera input */}
+      <input
+        ref={quickCameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onChange={handleQuickCameraChange}
+        className="hidden"
       />
 
-      {/* Main Workspace Column */}
-      <div className="flex-1 flex flex-col min-w-0">
-        
-        {/* Top HUD Telemetry Bar (Desktop & Mobile) */}
-        <header className="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl sticky top-0 z-30 px-4 sm:px-8 py-3 flex items-center justify-between shadow-lg shadow-black/40">
-          
-          {/* Mobile Brand / Telemetry */}
-          <div className="flex items-center gap-3">
-            <div className="md:hidden flex items-center space-x-2">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-cyan-500/20">
-                <CreditCard className="w-4 h-4" />
-              </div>
-              <span className="font-bold text-white text-base font-heading">CardSnap</span>
+      {/* Clean 2-Tier Sticky Executive Header — Zero Overlap on Any Screen Width */}
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E6E2DC] shadow-[0_1px_3px_rgba(24,24,27,0.04)]">
+        {/* Subtle 2px Swiss Burgundy Top Hairline */}
+        <div className="h-[2px] w-full bg-[#7F1D3A]" />
+
+        {/* Tier 1: Brand + Global Status & Scan CTA */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+          <button
+            onClick={() => setActiveView('contacts')}
+            className="flex items-center gap-2.5 text-left cursor-pointer shrink-0 group focus:outline-none"
+          >
+            <div className="w-8 h-8 rounded-lg bg-[#18181B] text-white flex items-center justify-center font-serif-brand font-bold text-sm tracking-tight group-hover:bg-[#7F1D3A] transition-colors">
+              CS
             </div>
-
-            {/* Desktop HUD Telemetry Badges */}
-            <div className="hidden md:flex items-center gap-4 text-xs font-mono">
-              {backendStatus === 'online' ? (
-                <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400">
-                  <Cpu className="w-3.5 h-3.5 animate-pulse" />
-                  <span>OCR AI: ONLINE</span>
-                </div>
-              ) : backendStatus === 'connecting' ? (
-                <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 animate-pulse">
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-amber-400" />
-                  <span>OCR AI: WAKING UP...</span>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-400 animate-pulse">
-                  <Cpu className="w-3.5 h-3.5 text-rose-500" />
-                  <span>OCR AI: OFFLINE</span>
-                </div>
-              )}
-
-              <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
-                <Wifi className="w-3.5 h-3.5" />
-                <span>SYNC LATENCY: {backendOnline ? '14ms' : backendStatus === 'connecting' ? 'SYNCING' : 'N/A'}</span>
-              </div>
-
-              <div className="flex items-center gap-2 text-slate-400 text-[11px]">
-                <Activity className="w-3.5 h-3.5 text-indigo-400" />
-                <span>DATABASE: {backendOnline ? 'REAL-TIME APEX MATRIX' : backendStatus === 'connecting' ? 'CONNECTING...' : 'CONNECTION LOST'}</span>
-              </div>
+            <div className="leading-tight">
+              <span className="font-serif-brand font-bold text-lg tracking-tight text-[#18181B] block">
+                CardSnap<span className="text-[#7F1D3A]">.</span>
+              </span>
+              <span className="hidden sm:block text-[10px] font-medium uppercase tracking-[0.14em] text-[#78716C]">
+                Executive Contact Desk
+              </span>
             </div>
-          </div>
+          </button>
 
-          {/* Quick Actions & Navigation Controls */}
-          <div className="flex items-center gap-2.5">
-            {/* View switcher pill on top header */}
-            <div className="flex items-center bg-slate-900/90 border border-slate-800 p-1 rounded-xl">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            {/* Harmonized Warm-Stone Status Indicator */}
+            {backendStatus === 'online' ? (
+              <span className="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] font-medium bg-[#FAF9F6] text-[#18181B] border border-[#E6E2DC] whitespace-nowrap">
+                <span className="w-2 h-2 rounded-full bg-[#2F6B4F] ring-2 ring-[#2F6B4F]/20 shrink-0" />
+                <span className="hidden sm:inline">
+                  {configStatus?.google_sheets_configured ? 'Sheets Synced' : 'Connected'}
+                </span>
+                <span className="sm:hidden">Synced</span>
+              </span>
+            ) : backendStatus === 'connecting' ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] font-medium bg-[#FAF9F6] text-[#57534E] border border-[#E6E2DC] whitespace-nowrap">
+                <RefreshCw className="w-3 h-3 animate-spin text-[#92400E]" />
+                <span>Connecting...</span>
+              </span>
+            ) : (
               <button
-                onClick={() => setActiveView('contacts')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
-                  activeView === 'contacts'
-                    ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white shadow-md shadow-cyan-500/20'
-                    : 'text-slate-400 hover:text-white'
-                }`}
+                onClick={loadData}
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-[#FDF2F4] text-[#7F1D3A] border border-[#F2CCD5] hover:bg-[#FCE7EB] transition cursor-pointer whitespace-nowrap"
               >
-                <Users className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Directory</span>
+                <ShieldAlert className="w-3.5 h-3.5 text-[#7F1D3A]" />
+                <span>Offline • Retry</span>
               </button>
+            )}
 
-              <button
-                onClick={() => setActiveView('analytics')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
-                  activeView === 'analytics'
-                    ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white shadow-md shadow-cyan-500/20'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <BarChart3 className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Telemetry</span>
-              </button>
-
-              <button
-                onClick={() => setActiveView('geomap')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
-                  activeView === 'geomap'
-                    ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white shadow-md shadow-cyan-500/20'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <Map className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Map</span>
-              </button>
-
-              <button
-                onClick={() => setActiveView('history')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
-                  activeView === 'history'
-                    ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white shadow-md shadow-cyan-500/20'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <Database className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Ledgers</span>
-              </button>
-            </div>
-
-            {/* Quick Scan Launch Button */}
+            {/* Primary Scan CTA */}
             <button
-              onClick={() => setScanModalOpen(true)}
-              className="px-4 py-1.5 neon-btn-primary text-black font-extrabold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer uppercase tracking-wider font-heading"
+              onClick={() => {
+                setPendingQuickFile(null);
+                setScanModalOpen(true);
+              }}
+              className="btn-burgundy px-3.5 sm:px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap"
             >
-              <Sparkles className="w-3.5 h-3.5 text-black" />
+              <Plus className="w-4 h-4 stroke-[2.5]" />
               <span>Scan Card</span>
             </button>
           </div>
-        </header>
+        </div>
 
-        {/* Connection Offline Warning Banner */}
-        {backendStatus === 'offline' && (
-          <div className="mx-auto max-w-7xl w-full px-4 sm:px-6 lg:px-8 pt-4">
-            <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 font-mono">
-              <div className="flex items-start gap-2.5">
-                <ShieldAlert className="w-4.5 h-4.5 text-rose-400 shrink-0 mt-0.5 animate-bounce" />
-                <div>
-                  <p className="font-bold text-rose-200">BACKEND CONNECTION OFFLINE</p>
-                  <p className="text-xs text-rose-300/80 mt-0.5 leading-relaxed">
-                    {IS_LOCAL_ENV
-                      ? 'The FastAPI backend server is not running. Scanning business cards and exporting contacts will fail with "Failed to fetch".'
-                      : 'The cloud OCR backend is currently unreachable or still waking up. Scanning business cards and syncing contacts are temporarily unavailable.'}
-                  </p>
-                  {IS_LOCAL_ENV && (
-                    <p className="text-xs text-cyan-400 mt-2">
-                      To start the backend, run: <code className="bg-slate-950 px-1.5 py-0.5 rounded border border-slate-800 text-cyan-300">uvicorn main:app --reload</code> in the <code className="text-slate-300">backend/</code> directory, or run <code className="bg-slate-950 px-1.5 py-0.5 rounded border border-slate-800 text-cyan-300">run-project.bat</code> in the root folder.
-                    </p>
-                  )}
-                </div>
+        {/* Tier 2: Dedicated Full-Width Navigation Tabs + Active Ledger Selector */}
+        <div className="border-t border-[#E6E2DC] bg-[#FAF9F6]/80">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-2">
+            <nav
+              aria-label="Primary navigation"
+              className="flex items-center gap-1 overflow-x-auto no-scrollbar -mb-px"
+            >
+              {navItems.map(({ key, label, icon: Icon, count }) => {
+                const isActive = activeView === key;
+                return (
+                  <button
+                    key={key}
+                    onClick={() => setActiveView(key)}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`px-3.5 py-2.5 text-xs font-semibold flex items-center gap-2 border-b-2 transition cursor-pointer whitespace-nowrap shrink-0 ${
+                      isActive
+                        ? 'border-[#7F1D3A] text-[#7F1D3A] bg-white/70'
+                        : 'border-transparent text-[#57534E] hover:text-[#18181B] hover:border-[#D6D0C6]'
+                    }`}
+                  >
+                    <Icon
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        isActive ? 'text-[#7F1D3A]' : 'text-[#78716C]'
+                      }`}
+                    />
+                    <span>{label}</span>
+                    {typeof count === 'number' && (
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold leading-none ${
+                          isActive
+                            ? 'bg-[#FDF2F4] text-[#7F1D3A] border border-[#F2CCD5]'
+                            : 'bg-[#EDEAE4] text-[#57534E]'
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+
+            {/* Active Ledger Switcher cleanly aligned on the right of Tier 2 */}
+            {ledgers.length > 0 && (
+              <div className="hidden sm:flex items-center py-1.5 relative shrink-0">
+                <FileSpreadsheet className="w-3.5 h-3.5 text-[#78716C] absolute left-2.5 pointer-events-none" />
+                <select
+                  value={activeLedger?.filename || ''}
+                  onChange={handleLedgerSwitch}
+                  disabled={switchingLedger}
+                  aria-label="Switch active ledger"
+                  className="appearance-none pl-8 pr-7 py-1 rounded-md border border-[#D6D0C6] bg-white hover:bg-[#FAF9F6] text-xs font-medium text-[#18181B] cursor-pointer focus:outline-none focus:border-[#7F1D3A] transition max-w-[210px] truncate"
+                >
+                  {ledgers.map((l) => (
+                    <option key={l.filename} value={l.filename}>
+                      {formatLedgerDisplayName(l.filename, l.is_active)} ({l.contact_count})
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-[#78716C] absolute right-2 pointer-events-none" />
               </div>
-              <button
-                onClick={loadData}
-                className="shrink-0 px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-100 font-semibold text-xs flex items-center gap-1.5 cursor-pointer transition"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                <span>Retry</span>
-              </button>
-            </div>
+            )}
           </div>
+        </div>
+      </header>
+
+      {/* Connection Offline Warning Banner */}
+      {backendStatus === 'offline' && (
+        <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-5">
+          <div className="p-4 rounded-xl bg-[#FDF2F4] border border-[#F2CCD5] text-[#7F1D3A] text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <ShieldAlert className="w-4 h-4 text-[#7F1D3A] shrink-0 mt-0.5" />
+              <div>
+                <p className="font-semibold text-[#18181B]">Backend Connection Unavailable</p>
+                <p className="text-[#57534E] mt-0.5 leading-relaxed">
+                  {IS_LOCAL_ENV
+                    ? 'The local FastAPI server is not running. Start it with uvicorn main:app --reload in backend/ or run run-project.bat.'
+                    : 'The cloud OCR backend is temporarily unreachable or waking up. Scanning and syncing are briefly paused.'}
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={loadData}
+              className="shrink-0 px-3.5 py-1.5 rounded-lg bg-white hover:bg-[#FAF9F6] border border-[#F2CCD5] text-[#7F1D3A] font-semibold text-xs flex items-center gap-1.5 cursor-pointer transition"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Retry</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Main Workspace */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {activeView === 'contacts' && (
+          <Dashboard
+            key={`dash-${dataVersion}`}
+            initialContacts={contacts}
+            onScanNew={() => {
+              setPendingQuickFile(null);
+              setScanModalOpen(true);
+            }}
+            onTakePhoto={handleTriggerPhotoCapture}
+            onContactsChanged={loadData}
+            googleSheetsConfigured={configStatus?.google_sheets_configured}
+            spreadsheetId={configStatus?.spreadsheet_id}
+            activeLedgerName={
+              activeLedger
+                ? formatLedgerDisplayName(activeLedger.filename, activeLedger.is_active)
+                : 'Active Contacts'
+            }
+          />
         )}
 
-        {/* Main Workspace */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
-          {activeView === 'contacts' && (
-            <Dashboard 
-              onScanNew={() => setScanModalOpen(true)} 
-              googleSheetsConfigured={configStatus?.google_sheets_configured}
-              spreadsheetId={configStatus?.spreadsheet_id}
-            />
-          )}
+        {activeView === 'analytics' && <NetworkAnalytics contacts={contacts} />}
 
-          {activeView === 'analytics' && (
-            <NetworkAnalytics contacts={contacts} />
-          )}
+        {activeView === 'geomap' && <ContactGeoMap contacts={contacts} />}
 
-          {activeView === 'geomap' && (
-            <ContactGeoMap contacts={contacts} />
-          )}
+        {activeView === 'history' && <LedgerHistory onLedgerChanged={loadData} />}
+      </main>
 
-          {activeView === 'history' && (
-            <LedgerHistory onLedgerChanged={loadData} />
-          )}
-        </main>
-
-        {/* Global Futuristic Footer */}
-        <footer className="border-t border-slate-900 bg-slate-950/60 py-4 px-6 text-center text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2 max-w-7xl w-full mx-auto">
-          <div className="flex items-center gap-2 text-slate-400">
-            <Layers className="w-3.5 h-3.5 text-cyan-400" />
-            <span className="font-mono text-[11px]">CardSnap HUD System v2.5 — Neural Contact Intelligence</span>
+      {/* Clean Corporate Footer */}
+      <footer className="border-t border-[#E6E2DC] bg-white mt-auto">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#78716C]">
+          <div className="flex items-center gap-2">
+            <span className="font-serif-brand font-bold text-[#18181B]">
+              CardSnap<span className="text-[#7F1D3A]">.</span>
+            </span>
+            <span>•</span>
+            <span>Executive Business Card Intelligence &amp; Contact Ledger</span>
           </div>
-          <p className="text-[11px]">Continuously verified against Ledger Database & Cloud Matrix</p>
-        </footer>
+          <p className="text-[11px] text-[#A8A29E]">
+            Synced continuously with Google Sheets &amp; Excel Export
+          </p>
+        </div>
+      </footer>
 
-      </div>
-
-      {/* Global Futuristic Quick-Scan Modal */}
+      {/* Card Scan Modal */}
       <ScanModal
         isOpen={scanModalOpen}
-        onClose={() => setScanModalOpen(false)}
-        onContactSaved={handleContactSaved}
+        onClose={handleCloseScanModal}
+        onContactSaved={loadData}
         googleSheetsConfigured={configStatus?.google_sheets_configured}
+        spreadsheetId={configStatus?.spreadsheet_id}
+        initialFile={pendingQuickFile}
       />
-
     </div>
   );
 }
