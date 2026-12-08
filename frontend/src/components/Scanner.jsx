@@ -1,9 +1,11 @@
 import React, { useState, useRef } from 'react';
-import { Upload, Camera, FileImage, Sparkles, Cpu, ShieldCheck } from 'lucide-react';
+import { Upload, Camera, FileImage, Sparkles, Cpu, ShieldCheck, Smartphone } from 'lucide-react';
 import ImagePreview from './ImagePreview';
+import { normalizeCardImage } from '../utils/imageNormalize';
 
 export default function Scanner({ onSelectFile, onOpenCamera, selectedFile, previewUrl, onClearFile, onStartScan, googleSheetsConfigured }) {
   const fileInputRef = useRef(null);
+  const mobileCameraInputRef = useRef(null);
   const [dragActive, setDragActive] = useState(false);
 
   const handleDrag = (e) => {
@@ -26,24 +28,41 @@ export default function Scanner({ onSelectFile, onOpenCamera, selectedFile, prev
   };
 
   const handleFileChange = (e) => {
-    if (e.target.files && e.target.files[0]) {
-      handleFileSelected(e.target.files[0]);
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file) {
+      handleFileSelected(file);
     }
   };
 
-  const handleFileSelected = (file) => {
-    const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-    if (!validTypes.includes(file.type.toLowerCase()) && !file.name.match(/\.(jpg|jpeg|png|webp)$/i)) {
-      alert('Please upload a valid image file (JPG, PNG, JPEG, or WEBP).');
+  const handleFileSelected = async (rawFile) => {
+    const mime = (rawFile.type || '').toLowerCase();
+    const validTypes = [
+      'image/jpeg',
+      'image/jpg',
+      'image/png',
+      'image/webp',
+      'image/heic',
+      'image/heif',
+    ];
+    const hasValidType = validTypes.includes(mime) || mime.startsWith('image/');
+    const hasValidExt = Boolean(rawFile.name && rawFile.name.match(/\.(jpg|jpeg|png|webp|heic|heif)$/i));
+
+    if (!hasValidType && !hasValidExt) {
+      alert('Please upload a valid image file (JPG, PNG, WEBP, or HEIC).');
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      alert('Image is too large. Please upload an image under 10 MB.');
+
+    // Downscale & compress high-MP phone camera photos before size check and upload
+    const processedFile = await normalizeCardImage(rawFile, { maxDim: 1600, quality: 0.9 });
+
+    if (processedFile.size > 15 * 1024 * 1024) {
+      alert('Image is too large. Please upload an image under 15 MB.');
       return;
     }
-    
-    const url = URL.createObjectURL(file);
-    onSelectFile(file, url);
+
+    const url = URL.createObjectURL(processedFile);
+    onSelectFile(processedFile, url);
   };
 
   return (
@@ -99,7 +118,16 @@ export default function Scanner({ onSelectFile, onOpenCamera, selectedFile, prev
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/jpeg,image/png,image/webp,image/jpg"
+              accept="image/*"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+
+            <input
+              ref={mobileCameraInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
               onChange={handleFileChange}
               className="hidden"
             />
@@ -130,7 +158,15 @@ export default function Scanner({ onSelectFile, onOpenCamera, selectedFile, prev
           </div>
 
           {/* Action buttons */}
-          <div className="flex flex-wrap items-center justify-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <button
+              onClick={() => mobileCameraInputRef.current?.click()}
+              className="px-6 py-3 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 font-bold text-xs rounded-xl border border-cyan-400/50 flex items-center gap-2.5 shadow-lg transition transform hover:-translate-y-0.5 font-heading uppercase tracking-wider cursor-pointer"
+            >
+              <Smartphone className="w-4 h-4 text-cyan-300" />
+              <span>Take Phone Photo</span>
+            </button>
+
             <button
               onClick={onOpenCamera}
               className="px-6 py-3 bg-slate-900 hover:bg-slate-800 text-cyan-300 font-bold text-xs rounded-xl border border-cyan-500/30 flex items-center gap-2.5 shadow-lg transition transform hover:-translate-y-0.5 font-heading uppercase tracking-wider cursor-pointer"
