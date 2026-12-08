@@ -1,9 +1,16 @@
 import React, { useState, useRef } from 'react';
-import { Upload, Camera, FileImage, Sparkles, Cpu, ShieldCheck, Smartphone } from 'lucide-react';
+import { Upload, Camera, FileImage, ShieldCheck, Smartphone, CheckCircle2 } from 'lucide-react';
 import ImagePreview from './ImagePreview';
 import { normalizeCardImage } from '../utils/imageNormalize';
 
-export default function Scanner({ onSelectFile, onOpenCamera, selectedFile, previewUrl, onClearFile, onStartScan, googleSheetsConfigured }) {
+export default function Scanner({
+  onSelectFile,
+  onOpenCamera,
+  selectedFile,
+  previewUrl,
+  onClearFile,
+  onStartScan,
+}) {
   const fileInputRef = useRef(null);
   const mobileCameraInputRef = useRef(null);
   const [dragActive, setDragActive] = useState(false);
@@ -46,14 +53,15 @@ export default function Scanner({ onSelectFile, onOpenCamera, selectedFile, prev
       'image/heif',
     ];
     const hasValidType = validTypes.includes(mime) || mime.startsWith('image/');
-    const hasValidExt = Boolean(rawFile.name && rawFile.name.match(/\.(jpg|jpeg|png|webp|heic|heif)$/i));
+    const hasValidExt = Boolean(
+      rawFile.name && rawFile.name.match(/\.(jpg|jpeg|png|webp|heic|heif)$/i)
+    );
 
     if (!hasValidType && !hasValidExt) {
       alert('Please upload a valid image file (JPG, PNG, WEBP, or HEIC).');
       return;
     }
 
-    // Downscale & compress high-MP phone camera photos before size check and upload
     const processedFile = await normalizeCardImage(rawFile, { maxDim: 1600, quality: 0.9 });
 
     if (processedFile.size > 15 * 1024 * 1024) {
@@ -66,28 +74,7 @@ export default function Scanner({ onSelectFile, onOpenCamera, selectedFile, prev
   };
 
   return (
-    <div className="max-w-3xl mx-auto text-center py-4 px-2">
-      {/* Sci-Fi Hero Header */}
-      <div className="mb-6 space-y-3">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-mono font-semibold tracking-wider uppercase">
-          <Sparkles className="w-3.5 h-3.5 text-cyan-400 animate-spin" style={{ animationDuration: '4s' }} /> 
-          <span>NEURAL OPTICAL SCANNER v2.5</span>
-        </div>
-        
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-white font-heading tracking-tight leading-tight">
-          Ingest Card Visuals into <br className="hidden sm:inline" />
-          <span className="bg-gradient-to-r from-cyan-400 via-sky-300 to-purple-400 bg-clip-text text-transparent text-glow-cyan">
-            Structured Quantum Data.
-          </span>
-        </h1>
-        
-        <p className="text-sm text-slate-400 max-w-lg mx-auto">
-          Multi-layer OCR text recognition extracts name, phone, email, organization, address, and online links automatically.
-        </p>
-      </div>
-
-      {/* Selected Image Preview Mode or Cyber Dropzone */}
-
+    <div className="max-w-2xl mx-auto text-center py-2">
       {selectedFile ? (
         <ImagePreview
           file={selectedFile}
@@ -96,25 +83,20 @@ export default function Scanner({ onSelectFile, onOpenCamera, selectedFile, prev
           onScan={onStartScan}
         />
       ) : (
-        <div className="space-y-6">
-          {/* Main Upload Cyber Viewfinder Dropzone */}
+        <div className="space-y-5">
+          {/* Clean Swiss Dropzone */}
           <div
             onDragEnter={handleDrag}
             onDragOver={handleDrag}
             onDragLeave={handleDrag}
             onDrop={handleDrop}
             onClick={() => fileInputRef.current?.click()}
-            className={`cursor-pointer rounded-3xl p-10 sm:p-12 transition-all duration-300 bg-slate-950/80 backdrop-blur-2xl group relative overflow-hidden hud-corner border ${
+            className={`cursor-pointer rounded-2xl p-8 sm:p-10 transition-all border-2 border-dashed ${
               dragActive
-                ? 'border-cyan-400 bg-cyan-950/20 scale-[1.01] shadow-2xl shadow-cyan-500/30'
-                : 'border-slate-800 hover:border-cyan-500/50 hover:bg-slate-900/90'
+                ? 'border-[#7F1D3A] bg-[#FDF2F4]/60'
+                : 'border-[#D6D0C6] bg-[#FAF9F6] hover:border-[#7F1D3A]/60 hover:bg-[#F6F5F2]'
             }`}
           >
-            {/* Animated Laser Scanning Beam on Hover */}
-            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 pointer-events-none transition duration-500">
-              <div className="w-full h-0.5 bg-gradient-to-r from-transparent via-cyan-400 to-transparent absolute animate-laser"></div>
-            </div>
-
             <input
               ref={fileInputRef}
               type="file"
@@ -132,55 +114,55 @@ export default function Scanner({ onSelectFile, onOpenCamera, selectedFile, prev
               className="hidden"
             />
 
-            <div className="flex flex-col items-center space-y-4 relative z-10">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-purple-600/20 border border-cyan-500/40 flex items-center justify-center text-cyan-400 group-hover:scale-110 transition transform shadow-lg shadow-cyan-500/10">
-                <Upload className="w-8 h-8 text-cyan-400" />
+            <div className="flex flex-col items-center space-y-3">
+              <div className="w-12 h-12 rounded-xl bg-white border border-[#E6E2DC] flex items-center justify-center text-[#7F1D3A] shadow-xs">
+                <Upload className="w-5 h-5" />
               </div>
               <div className="space-y-1">
-                <p className="text-lg font-bold text-white font-heading">
-                  Drop Business Card Image Here
+                <p className="text-base font-bold text-[#18181B]">
+                  Drop a business card image here
                 </p>
-                <p className="text-xs text-slate-400">
-                  Or click to browse from local system matrix (<span className="text-cyan-400 font-mono font-semibold">JPG, PNG, WEBP</span>)
+                <p className="text-xs text-[#57534E]">
+                  Or click to browse from your device (JPG, PNG, WEBP, HEIC)
                 </p>
               </div>
 
-              <div className="flex items-center gap-4 text-[11px] font-mono text-slate-500 pt-2">
-                <span className="flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> MAX 10MB
+              <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] text-[#78716C] pt-1">
+                <span className="inline-flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#2F6B4F]" /> Auto-optimized images
                 </span>
                 <span>•</span>
-                <span className="flex items-center gap-1.5">
-                  <Cpu className="w-3.5 h-3.5 text-cyan-400" /> NEURAL OCR READY
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#7F1D3A]" /> Automatic OCR extraction
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Action buttons */}
-          <div className="flex flex-wrap items-center justify-center gap-3">
+          {/* Clear Action Buttons */}
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
             <button
               onClick={() => mobileCameraInputRef.current?.click()}
-              className="px-6 py-3 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 font-bold text-xs rounded-xl border border-cyan-400/50 flex items-center gap-2.5 shadow-lg transition transform hover:-translate-y-0.5 font-heading uppercase tracking-wider cursor-pointer"
+              className="btn-burgundy px-5 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 cursor-pointer"
             >
-              <Smartphone className="w-4 h-4 text-cyan-300" />
-              <span>Take Phone Photo</span>
+              <Camera className="w-4 h-4" />
+              <span>Take Photo</span>
             </button>
 
             <button
               onClick={onOpenCamera}
-              className="px-6 py-3 bg-slate-900 hover:bg-slate-800 text-cyan-300 font-bold text-xs rounded-xl border border-cyan-500/30 flex items-center gap-2.5 shadow-lg transition transform hover:-translate-y-0.5 font-heading uppercase tracking-wider cursor-pointer"
+              className="px-5 py-2.5 bg-white hover:bg-[#FAF9F6] text-[#18181B] font-semibold text-xs rounded-lg border border-[#D6D0C6] flex items-center gap-2 transition cursor-pointer"
             >
-              <Camera className="w-4 h-4 text-cyan-400" />
-              <span>Camera Viewfinder</span>
+              <Smartphone className="w-4 h-4 text-[#78716C]" />
+              <span>Live Viewfinder</span>
             </button>
 
             <button
               onClick={() => fileInputRef.current?.click()}
-              className="px-6 py-3 neon-btn-primary text-black font-extrabold text-xs rounded-xl flex items-center gap-2.5 shadow-xl transition transform hover:-translate-y-0.5 font-heading uppercase tracking-wider cursor-pointer"
+              className="btn-charcoal px-5 py-2.5 text-xs font-semibold rounded-lg flex items-center gap-2 cursor-pointer"
             >
-              <FileImage className="w-4 h-4 text-black" />
-              <span>Browse Image File</span>
+              <FileImage className="w-4 h-4" />
+              <span>Browse Files</span>
             </button>
           </div>
         </div>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Scanner from './Scanner';
 import CameraCapture from './CameraCapture';
 import ProcessingState from './ProcessingState';
@@ -6,9 +6,16 @@ import ContactReview from './ContactReview';
 import SaveState from './SaveState';
 import SuccessState from './SuccessState';
 import { scanCard, saveContact } from '../services/api';
-import { X, AlertCircle, Sparkles, Cpu } from 'lucide-react';
+import { X, AlertCircle, ScanLine } from 'lucide-react';
 
-export default function ScanModal({ isOpen, onClose, onContactSaved, googleSheetsConfigured }) {
+export default function ScanModal({
+  isOpen,
+  onClose,
+  onContactSaved,
+  googleSheetsConfigured,
+  spreadsheetId,
+  initialFile = null,
+}) {
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -18,6 +25,36 @@ export default function ScanModal({ isOpen, onClose, onContactSaved, googleSheet
   const [scanData, setScanData] = useState(null);
   const [savedContact, setSavedContact] = useState(null);
   const [error, setError] = useState(null);
+
+  const runScan = useCallback(async (fileToScan) => {
+    if (!fileToScan) return;
+    setStep('processing');
+    setError(null);
+
+    try {
+      const data = await scanCard(fileToScan);
+      setScanData(data);
+      setStep('review');
+    } catch (err) {
+      console.error('Scan error:', err);
+      setError(
+        err.message ||
+          'Could not extract card data clearly. Please ensure the photo is well-lit and sharp.'
+      );
+      setStep('idle');
+    }
+  }, []);
+
+  // Automatically scan when launched directly from the 1-tap "Take Phone Photo" tile
+  useEffect(() => {
+    if (isOpen && initialFile) {
+      const url = URL.createObjectURL(initialFile);
+      setSelectedFile(initialFile);
+      setPreviewUrl(url);
+      setError(null);
+      runScan(initialFile);
+    }
+  }, [isOpen, initialFile, runScan]);
 
   if (!isOpen) return null;
 
@@ -36,22 +73,6 @@ export default function ScanModal({ isOpen, onClose, onContactSaved, googleSheet
     setScanData(null);
     setStep('idle');
     setError(null);
-  };
-
-  const runScan = async (fileToScan) => {
-    if (!fileToScan) return;
-    setStep('processing');
-    setError(null);
-
-    try {
-      const data = await scanCard(fileToScan);
-      setScanData(data);
-      setStep('review');
-    } catch (err) {
-      console.error('Scan error:', err);
-      setError(err.message || "Could not extract card data clearly. Ensure photo is well-lit and sharp.");
-      setStep('idle');
-    }
   };
 
   const handleCameraCapture = (file, url) => {
@@ -77,7 +98,7 @@ export default function ScanModal({ isOpen, onClose, onContactSaved, googleSheet
       if (onContactSaved) onContactSaved();
     } catch (err) {
       console.error('Save contact error:', err);
-      setError(err.message || "Extracted details successfully, but database commit failed.");
+      setError(err.message || 'Extracted details successfully, but saving to Google Sheets failed.');
       setStep('review');
     }
   };
@@ -88,29 +109,27 @@ export default function ScanModal({ isOpen, onClose, onContactSaved, googleSheet
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
-      <div className="cyber-panel-glow rounded-3xl max-w-3xl w-full p-6 sm:p-8 relative shadow-2xl space-y-4 my-8 hud-corner">
-        
-        {/* Futuristic Modal Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+    <div className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+      <div className="bg-white border border-slate-200 rounded-2xl max-w-3xl w-full p-6 sm:p-7 relative shadow-2xl space-y-5 my-8">
+        {/* Clean Executive Modal Header */}
+        <div className="flex items-center justify-between border-b border-slate-200 pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 flex items-center justify-center shadow-lg shadow-cyan-500/20">
-              <Cpu className="w-5 h-5 animate-pulse" />
+            <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-[#881337] flex items-center justify-center">
+              <ScanLine className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="font-extrabold text-white text-lg font-heading tracking-tight flex items-center gap-2">
-                Card Extraction Launchpad
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-950 text-cyan-400 border border-cyan-500/30">
-                  AI OCR
-                </span>
+              <h2 className="font-serif-brand font-bold text-[#111827] text-lg tracking-tight">
+                Scan Business Card
               </h2>
-              <p className="text-xs text-slate-400 font-mono">NEURAL INGESTION & DATA SYNTHESIS</p>
+              <p className="text-xs text-slate-500">
+                Capture or upload a card to extract contact details into Google Sheets
+              </p>
             </div>
           </div>
 
           <button
             onClick={handleClose}
-            className="p-2 text-slate-400 hover:text-cyan-300 hover:bg-slate-900 rounded-xl transition border border-transparent hover:border-cyan-500/30"
+            className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -118,15 +137,18 @@ export default function ScanModal({ isOpen, onClose, onContactSaved, googleSheet
 
         {/* Error notification banner */}
         {error && (
-          <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-start justify-between gap-3 font-mono">
+          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-start justify-between gap-3">
             <div className="flex items-start gap-2.5">
-              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
               <div>
-                <p className="font-bold text-rose-200">SCAN EXCEPTION DETECTED</p>
-                <p className="text-xs text-rose-300/80 mt-0.5">{error}</p>
+                <p className="font-semibold text-rose-950">Scan Could Not Complete</p>
+                <p className="text-rose-800 mt-0.5">{error}</p>
               </div>
             </div>
-            <button onClick={() => setError(null)} className="text-rose-400 hover:text-white">
+            <button
+              onClick={() => setError(null)}
+              className="text-rose-500 hover:text-rose-800 cursor-pointer"
+            >
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -150,6 +172,7 @@ export default function ScanModal({ isOpen, onClose, onContactSaved, googleSheet
         {step === 'review' && (
           <ContactReview
             scanData={scanData}
+            previewUrl={previewUrl}
             onSave={handleSaveContact}
             onCancel={handleClearFile}
           />
@@ -160,6 +183,7 @@ export default function ScanModal({ isOpen, onClose, onContactSaved, googleSheet
         {step === 'success' && (
           <SuccessState
             savedContact={savedContact}
+            spreadsheetId={spreadsheetId}
             totalCount={null}
             onScanAnother={handleClearFile}
           />
@@ -172,7 +196,6 @@ export default function ScanModal({ isOpen, onClose, onContactSaved, googleSheet
             onClose={() => setCameraOpen(false)}
           />
         )}
-
       </div>
     </div>
   );
