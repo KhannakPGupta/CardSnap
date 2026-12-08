@@ -29,7 +29,7 @@ export default function ScanModal({ isOpen, onClose, onContactSaved, googleSheet
 
   const handleClearFile = () => {
     setSelectedFile(null);
-    if (previewUrl) {
+    if (previewUrl && previewUrl.startsWith('blob:')) {
       URL.revokeObjectURL(previewUrl);
     }
     setPreviewUrl(null);
@@ -38,20 +38,13 @@ export default function ScanModal({ isOpen, onClose, onContactSaved, googleSheet
     setError(null);
   };
 
-  const handleCameraCapture = (file, url) => {
-    setCameraOpen(false);
-    setSelectedFile(file);
-    setPreviewUrl(url);
-    setError(null);
-  };
-
-  const handleStartScan = async () => {
-    if (!selectedFile) return;
+  const runScan = async (fileToScan) => {
+    if (!fileToScan) return;
     setStep('processing');
     setError(null);
 
     try {
-      const data = await scanCard(selectedFile);
+      const data = await scanCard(fileToScan);
       setScanData(data);
       setStep('review');
     } catch (err) {
@@ -59,6 +52,18 @@ export default function ScanModal({ isOpen, onClose, onContactSaved, googleSheet
       setError(err.message || "Could not extract card data clearly. Ensure photo is well-lit and sharp.");
       setStep('idle');
     }
+  };
+
+  const handleCameraCapture = (file, url) => {
+    setCameraOpen(false);
+    setSelectedFile(file);
+    setPreviewUrl(url);
+    setError(null);
+    runScan(file);
+  };
+
+  const handleStartScan = async () => {
+    await runScan(selectedFile);
   };
 
   const handleSaveContact = async (formData) => {
