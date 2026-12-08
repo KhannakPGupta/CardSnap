@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { Camera, RefreshCw, CheckCircle2, AlertTriangle, X, Sparkles, Smartphone } from 'lucide-react';
+import { Camera, RefreshCw, CheckCircle2, AlertTriangle, X, Smartphone } from 'lucide-react';
 import { normalizeCardImage } from '../utils/imageNormalize';
 
 export default function CameraCapture({ onCapture, onClose }) {
@@ -32,7 +32,7 @@ export default function CameraCapture({ onCapture, onClose }) {
     setVideoReady(false);
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setError('Live camera viewfinder is not supported on this browser. Use the Native Phone Camera button below instead.');
+      setError('Live camera preview is not supported on this browser. Use Phone Camera App below instead.');
       return;
     }
 
@@ -46,7 +46,6 @@ export default function CameraCapture({ onCapture, onClose }) {
         audio: false,
       });
 
-      // Attempt continuous autofocus on supported mobile devices
       const videoTrack = mediaStream.getVideoTracks()[0];
       if (videoTrack && typeof videoTrack.getCapabilities === 'function') {
         try {
@@ -63,12 +62,11 @@ export default function CameraCapture({ onCapture, onClose }) {
       setCameraActive(true);
     } catch (err) {
       console.error('Camera access error:', err);
-      setError('Could not access live camera stream. Check browser permissions or use the Native Phone Camera button below.');
+      setError('Could not access live camera stream. Check permissions or use Phone Camera App below.');
       setCameraActive(false);
     }
   }, [stopCamera]);
 
-  // Start camera on mount and guarantee track cleanup on unmount
   useEffect(() => {
     startCamera();
     return () => {
@@ -76,7 +74,6 @@ export default function CameraCapture({ onCapture, onClose }) {
     };
   }, [startCamera, stopCamera]);
 
-  // Attach stream to <video> whenever the video element mounts (fixes Retake black screen)
   useEffect(() => {
     const videoEl = videoRef.current;
     const activeStream = streamRef.current;
@@ -102,7 +99,7 @@ export default function CameraCapture({ onCapture, onClose }) {
     const video = videoRef.current;
     const canvas = canvasRef.current;
     if (!video || !canvas || !video.videoWidth || !video.videoHeight || video.readyState < 2) {
-      setError('Camera feed is still initializing. Please wait a second and try again, or use Native Phone Camera.');
+      setError('Camera feed is still initializing. Wait a moment and try again, or use Phone Camera App.');
       return;
     }
 
@@ -122,7 +119,7 @@ export default function CameraCapture({ onCapture, onClose }) {
     canvas.toBlob(
       (blob) => {
         if (!blob || blob.size === 0) {
-          setError('Failed to capture image frame. Try again or use Native Phone Camera.');
+          setError('Failed to capture image frame. Try again or use Phone Camera App.');
           return;
         }
         const file = new File([blob], `card_camera_${Date.now()}.jpg`, { type: 'image/jpeg' });
@@ -169,10 +166,8 @@ export default function CameraCapture({ onCapture, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
-      <div className="cyber-panel-glow rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl relative flex flex-col hud-corner">
-
-        {/* Hidden native phone camera input (uses hardware autofocus & HDR on mobile) */}
+    <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+      <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl flex flex-col">
         <input
           ref={nativeCameraInputRef}
           type="file"
@@ -182,54 +177,51 @@ export default function CameraCapture({ onCapture, onClose }) {
           className="hidden"
         />
 
-        {/* Header bar */}
-        <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-white font-heading">
-            <Camera className="w-5 h-5 text-cyan-400" />
-            <span className="font-bold text-base">Optic Viewfinder Core</span>
+        {/* Header */}
+        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div className="flex items-center gap-2 text-[#111827]">
+            <Camera className="w-5 h-5 text-[#881337]" />
+            <span className="font-serif-brand font-bold text-base">Camera Capture</span>
           </div>
           <button
             onClick={handleClose}
-            className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Viewport */}
-        <div className="relative bg-black flex-1 min-h-[360px] sm:min-h-[440px] flex items-center justify-center overflow-hidden">
-
+        <div className="relative bg-slate-950 flex-1 min-h-[340px] sm:min-h-[420px] flex items-center justify-center overflow-hidden">
           {error ? (
             <div className="p-8 text-center max-w-md space-y-4">
-              <AlertTriangle className="w-12 h-12 text-amber-400 mx-auto" />
-              <p className="text-slate-300 text-sm">{error}</p>
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-                <button
+              <AlertTriangle className="w-10 h-10 text-amber-400 mx-auto" />
+              <p className="text-slate-200 text-sm">{error}</p>
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+                  <button
                   onClick={() => nativeCameraInputRef.current?.click()}
-                  className="px-5 py-2.5 neon-btn-primary text-black font-extrabold text-xs rounded-xl font-heading flex items-center gap-2 cursor-pointer"
+                  className="btn-burgundy px-4 py-2.5 text-xs font-semibold rounded-lg flex items-center gap-2 cursor-pointer"
                 >
-                  <Smartphone className="w-4 h-4 text-black" />
-                  <span>Native Phone Camera</span>
+                  <Smartphone className="w-4 h-4" />
+                  <span>Click Picture</span>
                 </button>
                 <button
                   onClick={handleClose}
-                  className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-slate-200 font-bold text-xs rounded-xl border border-slate-700 cursor-pointer"
+                  className="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs rounded-lg border border-white/20 cursor-pointer"
                 >
-                  Use File Upload Instead
+                  Use File Upload
                 </button>
               </div>
             </div>
           ) : capturedImage ? (
-            /* Preview Captured Photo */
-            <div className="relative w-full h-full flex items-center justify-center p-4">
+            <div className="relative w-full h-full flex items-center justify-center p-4 bg-slate-100">
               <img
                 src={capturedImage.previewUrl}
                 alt="Captured business card"
-                className="max-h-[380px] w-auto rounded-xl shadow-2xl border border-cyan-500/40 object-contain"
+                className="max-h-[370px] w-auto rounded-xl shadow-md border border-slate-200 object-contain"
               />
             </div>
           ) : (
-            /* Live Camera View */
             <div className="relative w-full h-full flex items-center justify-center">
               <video
                 ref={videoRef}
@@ -242,17 +234,11 @@ export default function CameraCapture({ onCapture, onClose }) {
               />
               <canvas ref={canvasRef} className="hidden" />
 
-              {/* Sci-Fi Targeting Frame Guide */}
+              {/* Clean Framing Guide */}
               <div className="absolute inset-0 pointer-events-none flex items-center justify-center p-6">
-                <div className="w-full max-w-sm aspect-[1.75/1] border-2 border-cyan-400 rounded-2xl relative shadow-[0_0_0_9999px_rgba(5,7,13,0.7)] flex items-center justify-center">
-                  <div className="absolute top-2 left-2 w-5 h-5 border-t-4 border-l-4 border-cyan-400"></div>
-                  <div className="absolute top-2 right-2 w-5 h-5 border-t-4 border-r-4 border-cyan-400"></div>
-                  <div className="absolute bottom-2 left-2 w-5 h-5 border-b-4 border-l-4 border-cyan-400"></div>
-                  <div className="absolute bottom-2 right-2 w-5 h-5 border-b-4 border-r-4 border-cyan-400"></div>
-
-                  <span className="text-[11px] font-mono font-bold tracking-widest text-cyan-300 bg-slate-950/90 px-4 py-1.5 rounded-full border border-cyan-500/40 flex items-center gap-1.5 uppercase">
-                    <Sparkles className="w-3 h-3 text-cyan-400 animate-spin" />
-                    {videoReady ? 'ALIGN CARD INSIDE RETICLE' : 'INITIALIZING OPTICS...'}
+                <div className="w-full max-w-sm aspect-[1.75/1] border-2 border-white/90 rounded-xl relative shadow-[0_0_0_9999px_rgba(15,23,42,0.55)] flex items-end justify-center pb-3">
+                  <span className="text-[11px] font-medium tracking-wide text-white bg-slate-900/80 px-3 py-1 rounded-full border border-white/20">
+                    {videoReady ? 'Align business card inside frame' : 'Starting camera...'}
                   </span>
                 </div>
               </div>
@@ -260,26 +246,26 @@ export default function CameraCapture({ onCapture, onClose }) {
           )}
         </div>
 
-        {/* Action Controls */}
-        <div className="p-4 border-t border-slate-800 bg-slate-950 flex flex-wrap items-center justify-center gap-3">
+        {/* Controls */}
+        <div className="p-4 border-t border-slate-200 bg-white flex flex-wrap items-center justify-center gap-3">
           {!capturedImage && cameraActive && (
             <>
               <button
                 onClick={handleCapture}
                 disabled={!videoReady}
-                className="px-7 py-3 neon-btn-primary text-black font-extrabold text-xs rounded-xl flex items-center gap-2 font-heading uppercase tracking-wider cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="btn-burgundy px-6 py-2.5 font-semibold text-xs rounded-lg flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <Camera className="w-4 h-4 text-black" />
-                <span>{videoReady ? 'Capture Frame' : 'Starting Camera...'}</span>
+                <Camera className="w-4 h-4" />
+                <span>{videoReady ? 'Capture Photo' : 'Starting Camera...'}</span>
               </button>
 
               <button
                 onClick={() => nativeCameraInputRef.current?.click()}
-                className="px-5 py-3 bg-slate-900 hover:bg-slate-800 text-cyan-300 font-bold text-xs rounded-xl flex items-center gap-2 border border-cyan-500/30 transition cursor-pointer"
-                title="Use your phone's built-in camera app for sharper autofocus"
+                className="px-4 py-2.5 bg-white hover:bg-[#FAF9F6] text-[#18181B] font-semibold text-xs rounded-lg flex items-center gap-2 border border-[#D6D0C6] transition cursor-pointer"
+                title="Use your device camera to click a sharp picture"
               >
-                <Smartphone className="w-4 h-4 text-cyan-400" />
-                <span>Phone Camera App</span>
+                <Smartphone className="w-4 h-4 text-[#78716C]" />
+                <span>Click Picture</span>
               </button>
             </>
           )}
@@ -288,7 +274,7 @@ export default function CameraCapture({ onCapture, onClose }) {
             <>
               <button
                 onClick={handleRetake}
-                className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-slate-200 font-bold text-xs rounded-xl flex items-center gap-2 border border-slate-800 transition cursor-pointer"
+                className="px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs rounded-lg flex items-center gap-2 border border-slate-300 transition cursor-pointer"
               >
                 <RefreshCw className="w-4 h-4" />
                 <span>Retake</span>
@@ -296,15 +282,14 @@ export default function CameraCapture({ onCapture, onClose }) {
 
               <button
                 onClick={handleConfirmScan}
-                className="px-7 py-2.5 neon-btn-primary text-black font-extrabold text-xs rounded-xl flex items-center gap-2 font-heading uppercase tracking-wider cursor-pointer"
+                className="btn-burgundy px-6 py-2.5 font-semibold text-xs rounded-lg flex items-center gap-2 cursor-pointer"
               >
-                <CheckCircle2 className="w-4 h-4 text-black" />
-                <span>Execute Scan</span>
+                <CheckCircle2 className="w-4 h-4" />
+                <span>Use Photo &amp; Scan</span>
               </button>
             </>
           )}
         </div>
-
       </div>
     </div>
   );
