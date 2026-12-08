@@ -1,16 +1,32 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Database, Trash2, Download, RefreshCw, AlertTriangle, 
-  Check, FileSpreadsheet, Layers, Clock, HardDrive, ShieldAlert, Plus, Edit3
+import {
+  Database,
+  Trash2,
+  Download,
+  RefreshCw,
+  AlertTriangle,
+  Check,
+  FileSpreadsheet,
+  Clock,
+  HardDrive,
+  ShieldAlert,
+  Plus,
+  Edit3,
 } from 'lucide-react';
-import { fetchLedgers, activateLedger, deleteLedger, resetContactsSheet, renameLedger, BACKEND_URL } from '../services/api';
+import {
+  fetchLedgers,
+  activateLedger,
+  deleteLedger,
+  resetContactsSheet,
+  renameLedger,
+  BACKEND_URL,
+} from '../services/api';
 
 export default function LedgerHistory({ onLedgerChanged }) {
   const [ledgers, setLedgers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  
-  // Modals state
+
   const [deletingFilename, setDeletingFilename] = useState(null);
   const [activatingFilename, setActivatingFilename] = useState(null);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
@@ -26,7 +42,7 @@ export default function LedgerHistory({ onLedgerChanged }) {
       setLedgers(res.ledgers || []);
     } catch (err) {
       console.error('Failed to load ledgers:', err);
-      setError('Unable to stream ledger history matrix. Check backend connection.');
+      setError('Unable to load ledger archives. Check your backend connection.');
     } finally {
       setLoading(false);
     }
@@ -43,9 +59,7 @@ export default function LedgerHistory({ onLedgerChanged }) {
       await activateLedger(activatingFilename);
       setActivatingFilename(null);
       await loadLedgers();
-      if (onLedgerChanged) {
-        onLedgerChanged(); // Trigger reload of main directory contacts
-      }
+      if (onLedgerChanged) onLedgerChanged();
     } catch (err) {
       alert(err.message || 'Failed to activate ledger');
     } finally {
@@ -73,9 +87,7 @@ export default function LedgerHistory({ onLedgerChanged }) {
       await resetContactsSheet();
       setShowResetConfirm(false);
       await loadLedgers();
-      if (onLedgerChanged) {
-        onLedgerChanged();
-      }
+      if (onLedgerChanged) onLedgerChanged();
     } catch (err) {
       alert(err.message || 'Failed to reset current ledger');
     } finally {
@@ -91,9 +103,7 @@ export default function LedgerHistory({ onLedgerChanged }) {
       setRenamingFile(null);
       setNewLabel('');
       await loadLedgers();
-      if (onLedgerChanged) {
-        onLedgerChanged();
-      }
+      if (onLedgerChanged) onLedgerChanged();
     } catch (err) {
       alert(err.message || 'Failed to rename ledger');
     } finally {
@@ -104,233 +114,224 @@ export default function LedgerHistory({ onLedgerChanged }) {
   const formatSize = (bytes) => {
     if (!bytes) return '0 Bytes';
     const kb = bytes / 1024;
-    if (kb < 1024) return `${kb.toFixed(2)} KB`;
-    const mb = kb / 1024;
-    return `${mb.toFixed(2)} MB`;
+    if (kb < 1024) return `${kb.toFixed(1)} KB`;
+    return `${(kb / 1024).toFixed(2)} MB`;
   };
 
   const totalContactsBackup = ledgers.reduce((acc, l) => acc + (l.contact_count || 0), 0);
-  const activeLedgerFile = ledgers.find(l => l.is_active);
+  const activeLedgerFile = ledgers.find((l) => l.is_active);
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
-      
-      {/* Sci-Fi Header Banner */}
-      <div className="cyber-panel-glow rounded-3xl p-6 sm:p-8 hud-corner relative overflow-hidden">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 flex items-center justify-center shadow-lg shadow-cyan-500/20">
-              <Database className="w-6 h-6 animate-pulse" />
-            </div>
-            <div>
-              <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-mono font-bold uppercase mb-1">
-                <Layers className="w-3 h-3 text-cyan-400" /> Continuous Storage Engine
-              </div>
-              <h1 className="text-2xl font-extrabold text-white font-heading tracking-tight">
-                Ledger Archives & History
-              </h1>
-              <p className="text-xs text-slate-400">View backups, activate past spreadsheet databases, or purge old history logs.</p>
-            </div>
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="exec-surface rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-xl bg-[#FDF2F4] border border-[#F2CCD5] text-[#7F1D3A] flex items-center justify-center shrink-0">
+            <Database className="w-5 h-5" />
           </div>
+          <div>
+            <h1 className="font-serif-brand text-2xl font-bold text-[#18181B] tracking-tight">
+              Spreadsheets &amp; Ledger Archives
+            </h1>
+            <p className="text-xs text-[#57534E] mt-0.5">
+              Switch between Google Sheets tabs, rename archived books, or export any historical spreadsheet.
+            </p>
+          </div>
+        </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={loadLedgers}
-              className="p-2.5 bg-slate-900/80 hover:bg-slate-800 text-slate-300 rounded-xl border border-slate-850 hover:border-cyan-500/30 transition flex items-center justify-center cursor-pointer"
-              title="Refresh ledger database lists"
-            >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            </button>
-            <button
-              onClick={() => setShowResetConfirm(true)}
-              className="px-4 py-2.5 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 text-xs font-bold rounded-xl border border-cyan-500/30 transition flex items-center gap-2 shadow-sm cursor-pointer font-heading"
-              title="Archive current active ledger and initialize empty one"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Start New Sheet</span>
-            </button>
-          </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={loadLedgers}
+            className="p-2.5 bg-white hover:bg-slate-50 text-slate-600 rounded-lg border border-slate-300 transition cursor-pointer"
+            title="Refresh ledgers"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+          <button
+            onClick={() => setShowResetConfirm(true)}
+            className="btn-burgundy px-4 py-2.5 text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Start New Sheet</span>
+          </button>
         </div>
       </div>
 
-      {/* KPI Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="cyber-card rounded-2xl p-5 space-y-2 hud-corner">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-mono font-bold uppercase tracking-wider">
-            <span>TOTAL SHEET VOLUMES</span>
-            <Database className="w-4 h-4 text-cyan-400" />
+      {/* KPI Row */}
+      <div className="exec-surface rounded-2xl overflow-hidden grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#E6E2DC]">
+        <div className="p-5 space-y-1.5 bg-white">
+          <div className="flex items-center justify-between text-[#78716C] text-[11px] font-semibold uppercase tracking-[0.08em]">
+            <span>Total Ledgers</span>
+            <Database className="w-4 h-4 text-[#7F1D3A]" />
           </div>
-          <p className="text-3xl font-extrabold text-glow-cyan text-white font-mono">{ledgers.length}</p>
-          <p className="text-xs text-cyan-400 font-mono font-semibold">Active & Backed Up Files</p>
+          <p className="text-3xl font-bold text-[#18181B] font-mono">{ledgers.length}</p>
+          <p className="text-xs text-[#78716C]">Active &amp; archived worksheet tabs</p>
         </div>
 
-        <div className="cyber-card rounded-2xl p-5 space-y-2 hud-corner">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-mono font-bold uppercase tracking-wider">
-            <span>AGGREGATE RECORDS</span>
-            <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
+        <div className="p-5 space-y-1.5 bg-white">
+          <div className="flex items-center justify-between text-[#78716C] text-[11px] font-semibold uppercase tracking-[0.08em]">
+            <span>Total Records</span>
+            <FileSpreadsheet className="w-4 h-4 text-[#57534E]" />
           </div>
-          <p className="text-3xl font-extrabold text-white font-mono">{totalContactsBackup}</p>
-          <p className="text-xs text-emerald-400 font-mono font-semibold">Saved Contacts Total</p>
+          <p className="text-3xl font-bold text-[#18181B] font-mono">{totalContactsBackup}</p>
+          <p className="text-xs text-[#57534E]">Across all ledgers</p>
         </div>
 
-        <div className="cyber-card rounded-2xl p-5 space-y-2 hud-corner">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-mono font-bold uppercase tracking-wider">
-            <span>ACTIVE FILE SIZE</span>
-            <HardDrive className="w-4 h-4 text-purple-400" />
+        <div className="p-5 space-y-1.5 bg-white">
+          <div className="flex items-center justify-between text-[#78716C] text-[11px] font-semibold uppercase tracking-[0.08em]">
+            <span>Active Sheet Size</span>
+            <HardDrive className="w-4 h-4 text-[#57534E]" />
           </div>
-          <p className="text-3xl font-extrabold text-white font-mono">
+          <p className="text-3xl font-bold text-[#18181B] font-mono">
             {formatSize(activeLedgerFile?.size_bytes)}
           </p>
-          <p className="text-xs text-purple-400 font-mono font-semibold">
+          <p className="text-xs text-[#78716C]">
             {activeLedgerFile?.contact_count || 0} active contacts
           </p>
         </div>
       </div>
 
-      {/* Ledger History List */}
+      {/* Ledger Table */}
       {loading && ledgers.length === 0 ? (
-        <div className="py-24 text-center space-y-4 cyber-panel rounded-3xl">
-          <div className="w-12 h-12 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <p className="text-sm font-mono text-cyan-400 animate-pulse">Streaming database history index...</p>
+        <div className="py-20 text-center space-y-3 exec-surface rounded-2xl">
+          <div className="w-8 h-8 border-2 border-[#881337] border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-xs text-slate-500">Loading spreadsheet archives...</p>
         </div>
       ) : error ? (
-        <div className="cyber-panel rounded-3xl p-16 text-center space-y-4 border-rose-500/20 hud-corner">
-          <div className="w-16 h-16 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 flex items-center justify-center mx-auto">
-            <ShieldAlert className="w-8 h-8" />
-          </div>
-          <h3 className="text-xl font-bold text-white font-heading">{error}</h3>
-          <button 
+        <div className="exec-surface rounded-2xl p-12 text-center space-y-3">
+          <ShieldAlert className="w-8 h-8 text-rose-600 mx-auto" />
+          <h3 className="text-base font-bold text-[#111827]">{error}</h3>
+          <button
             onClick={loadLedgers}
-            className="px-5 py-2.5 neon-btn-primary text-black font-extrabold text-xs rounded-xl font-heading"
+            className="btn-burgundy px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer"
           >
-            Retry Database Connection
+            Retry
           </button>
         </div>
       ) : ledgers.length === 0 ? (
-        <div className="cyber-panel rounded-3xl p-16 text-center space-y-4 hud-corner">
-          <div className="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 flex items-center justify-center mx-auto">
-            <Database className="w-8 h-8" />
-          </div>
-          <h3 className="text-xl font-bold text-white font-heading">No Ledger Files Found</h3>
-          <p className="text-sm text-slate-400 max-w-md mx-auto">
-            Your storage system is uninitialized. Save a contact to create the first ledger sheet automatically.
+        <div className="exec-surface rounded-2xl p-12 text-center space-y-3">
+          <Database className="w-8 h-8 text-slate-400 mx-auto" />
+          <h3 className="font-serif-brand text-lg font-bold text-[#111827]">No Ledgers Found</h3>
+          <p className="text-xs text-slate-500 max-w-md mx-auto">
+            Save a contact to initialize your first active Google Sheets ledger automatically.
           </p>
         </div>
       ) : (
-        <div className="cyber-panel rounded-3xl overflow-hidden border border-slate-800 shadow-2xl hud-corner">
+        <div className="exec-surface rounded-2xl overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-slate-300">
-              <thead className="bg-slate-950 text-xs font-mono uppercase tracking-wider text-cyan-400 border-b border-slate-800">
+            <table className="w-full text-left text-xs text-slate-700">
+              <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200">
                 <tr>
-                  <th className="py-4 px-5">Ledger Name</th>
-                  <th className="py-4 px-5">Modified Timestamp</th>
-                  <th className="py-4 px-5">Record Count</th>
-                  <th className="py-4 px-5">File Size</th>
-                  <th className="py-4 px-5">Status</th>
-                  <th className="py-4 px-5 text-right">Database Actions</th>
+                  <th className="py-3.5 px-5">Ledger File</th>
+                  <th className="py-3.5 px-5">Last Synced</th>
+                  <th className="py-3.5 px-5">Contacts</th>
+                  <th className="py-3.5 px-5">Size</th>
+                  <th className="py-3.5 px-5">Status</th>
+                  <th className="py-3.5 px-5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60 font-sans">
+              <tbody className="divide-y divide-slate-100 bg-white">
                 {ledgers.map((l) => (
-                  <tr key={l.filename} className={`hover:bg-slate-900/40 transition group ${l.is_active ? 'bg-cyan-500/5' : ''}`}>
-                    
-                    <td className="py-4 px-5 font-bold text-white font-heading">
+                  <tr
+                    key={l.filename}
+                    className={`hover:bg-slate-50 transition ${l.is_active ? 'bg-rose-50/30' : ''
+                      }`}
+                  >
+                    <td className="py-3.5 px-5">
                       <div className="flex items-center gap-3">
-                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs border ${
-                          l.is_active 
-                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' 
-                            : 'bg-slate-900 border-slate-800 text-slate-400 group-hover:text-cyan-400 group-hover:border-cyan-500/30 transition'
-                        }`}>
+                        <div
+                          className={`w-9 h-9 rounded-lg flex items-center justify-center border ${l.is_active
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                            : 'bg-slate-100 border-slate-200 text-slate-500'
+                            }`}
+                        >
                           <FileSpreadsheet className="w-4 h-4" />
                         </div>
-                        <div className="flex flex-col leading-tight">
-                          <span className={`${l.is_active ? 'text-cyan-300' : 'text-slate-200'} font-bold`}>
-                            {l.filename}
-                          </span>
+                        <div>
+                          <div className="font-semibold text-[#111827] text-sm">{l.filename}</div>
                           {l.is_active && (
-                            <span className="text-[10px] text-emerald-400 font-mono uppercase mt-0.5 tracking-wider font-semibold">
-                              ACTIVE DIRECTORY TARGET
-                            </span>
+                            <div className="text-[10px] text-emerald-700 font-semibold uppercase tracking-wider">
+                              Current Active Ledger
+                            </div>
                           )}
                         </div>
                       </div>
                     </td>
 
-                    <td className="py-4 px-5 text-xs font-mono text-slate-300">
-                      <div className="flex items-center gap-1.5 text-slate-400">
-                        <Clock className="w-3.5 h-3.5" />
-                        <span>{l.modified_time}</span>
-                      </div>
-                    </td>
-
-                    <td className="py-4 px-5">
-                      <span className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold border ${
-                        l.is_active 
-                          ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30' 
-                          : 'bg-slate-950 text-slate-400 border-slate-850'
-                      }`}>
-                        {l.contact_count} contacts
+                    <td className="py-3.5 px-5 font-mono text-slate-500">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-slate-400" />
+                        {l.modified_time}
                       </span>
                     </td>
 
-                    <td className="py-4 px-5 text-xs font-mono text-slate-400">
+                    <td className="py-3.5 px-5">
+                      <span className="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200 font-mono font-semibold text-[#111827]">
+                        {l.contact_count}
+                      </span>
+                    </td>
+
+                    <td className="py-3.5 px-5 font-mono text-slate-500">
                       {formatSize(l.size_bytes)}
                     </td>
 
-                    <td className="py-4 px-5">
+                    <td className="py-3.5 px-5">
                       {l.is_active ? (
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-mono font-bold tracking-wider">
-                          ACTIVE
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#FAF9F6] border border-[#D6D0C6] text-[#18181B] text-[11px] font-semibold">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#2F6B4F]" />
+                          Active
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-full bg-slate-900 border border-slate-850 text-slate-500 text-[10px] font-mono font-semibold">
-                          ARCHIVED
+                        <span className="px-2.5 py-0.5 rounded-md bg-[#F6F5F2] border border-[#E6E2DC] text-[#78716C] text-[11px] font-medium">
+                          Archived
                         </span>
                       )}
                     </td>
 
-                    <td className="py-4 px-5 text-right">
+                    <td className="py-3.5 px-5 text-right">
                       <div className="flex items-center justify-end gap-1.5">
-                        
-                        {/* Download Ledger */}
                         <a
                           href={`${BACKEND_URL}/api/download-excel/${l.filename}`}
                           download
-                          className="p-2 text-slate-400 hover:text-cyan-300 hover:bg-slate-800 rounded-xl transition border border-transparent hover:border-slate-700/50"
-                          title="Download Spreadsheet File"
+                          className="p-2 text-slate-500 hover:text-[#111827] hover:bg-slate-100 rounded-lg transition"
+                          title="Download Excel (.xlsx)"
                         >
                           <Download className="w-4 h-4" />
                         </a>
 
-                        {/* Rename Ledger */}
-                        <button
-                          onClick={() => {
-                            setRenamingFile(l.filename);
-                            setNewLabel(l.filename.replace("CardSnap_Contacts_", "").replace(".xlsx", "").replace("CardSnap_Contacts", ""));
-                          }}
-                          className="p-2 text-slate-400 hover:text-yellow-400 hover:bg-yellow-500/10 rounded-xl transition border border-transparent hover:border-yellow-500/20 cursor-pointer"
-                          title="Rename Ledger Label"
-                        >
-                          <Edit3 className="w-4 h-4" />
-                        </button>
+                        {!l.is_active && (
+                          <button
+                            onClick={() => {
+                              setRenamingFile(l.filename);
+                              setNewLabel(
+                                l.filename
+                                  .replace('CardSnap_Contacts_', '')
+                                  .replace('.xlsx', '')
+                                  .replace('CardSnap_Contacts', '')
+                              );
+                            }}
+                            className="p-2 text-slate-500 hover:text-amber-700 hover:bg-amber-50 rounded-lg transition cursor-pointer"
+                            title="Rename Ledger"
+                          >
+                            <Edit3 className="w-4 h-4" />
+                          </button>
+                        )}
 
-                        {/* Activate / Restore Ledger */}
                         {!l.is_active && (
                           <button
                             onClick={() => setActivatingFilename(l.filename)}
-                            className="p-2 text-slate-400 hover:text-emerald-300 hover:bg-emerald-500/10 rounded-xl transition border border-transparent hover:border-emerald-500/20 cursor-pointer"
-                            title="Activate Ledger as Current Directory"
+                            className="p-2 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition cursor-pointer"
+                            title="Activate as Current Directory"
                           >
                             <Check className="w-4 h-4" />
                           </button>
                         )}
 
-                        {/* Delete Ledger */}
                         {!l.is_active && (
                           <button
                             onClick={() => setDeletingFilename(l.filename)}
-                            className="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition border border-transparent hover:border-rose-500/20 cursor-pointer"
-                            title="Delete Ledger History File"
+                            className="p-2 text-slate-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                            title="Delete Archived Ledger"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -345,167 +346,145 @@ export default function LedgerHistory({ onLedgerChanged }) {
         </div>
       )}
 
-      {/* ACTIVATE CONFIRM MODAL */}
+      {/* ACTIVATE MODAL */}
       {activatingFilename && (
-        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="cyber-panel border-cyan-500/30 rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl text-center hud-corner animate-in zoom-in-95 duration-200">
-            <div className="w-12 h-12 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 flex items-center justify-center mx-auto">
-              <Database className="w-6 h-6 animate-bounce" />
-            </div>
-            <div className="space-y-1">
-              <h3 className="font-bold text-white text-lg font-heading">Restore Ledger?</h3>
-              <p className="text-xs text-slate-400">
-                You are setting <code className="bg-slate-950 px-1 py-0.5 rounded text-cyan-300 font-mono text-[10px] break-all">{activatingFilename}</code> as the active ledger.
-              </p>
-              <p className="text-xs text-slate-400 font-semibold mt-2">
-                Note: The current active sheet will be safely archived so you do not lose any current records.
-              </p>
-            </div>
-            <div className="flex justify-center gap-3 pt-2">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 max-w-sm w-full space-y-4 shadow-2xl">
+            <h3 className="font-serif-brand font-bold text-[#111827] text-lg">
+              Activate Archived Ledger?
+            </h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Setting <code className="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-[#881337] break-all">{activatingFilename}</code> as active will automatically back up your current active sheet so no data is lost.
+            </p>
+            <div className="flex justify-end gap-2 pt-2">
               <button
                 disabled={actionLoading}
                 onClick={() => setActivatingFilename(null)}
-                className="px-4 py-2 bg-slate-900 text-slate-300 text-xs font-bold rounded-xl"
+                className="px-4 py-2 bg-white border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 disabled={actionLoading}
                 onClick={handleActivateConfirm}
-                className="px-5 py-2 neon-btn-primary text-black font-extrabold text-xs rounded-xl shadow-lg shadow-cyan-600/30 flex items-center gap-1 cursor-pointer"
+                className="btn-burgundy px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer"
               >
-                {actionLoading && <div className="w-3 h-3 border-2 border-black border-t-transparent rounded-full animate-spin"></div>}
-                <span>Activate Ledger</span>
+                {actionLoading ? 'Activating...' : 'Activate Ledger'}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* DELETE CONFIRM MODAL */}
+      {/* DELETE MODAL */}
       {deletingFilename && (
-        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="cyber-panel border-rose-500/30 rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl text-center hud-corner animate-in zoom-in-95 duration-200">
-            <div className="w-12 h-12 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-400 flex items-center justify-center mx-auto">
-              <AlertTriangle className="w-6 h-6 animate-bounce" />
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 max-w-sm w-full space-y-4 shadow-2xl">
+            <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-center justify-center">
+              <AlertTriangle className="w-5 h-5" />
             </div>
             <div className="space-y-1">
-              <h3 className="font-bold text-white text-lg font-heading">Purge History File?</h3>
-              <p className="text-xs text-slate-400">
-                Are you sure you want to permanently delete the archived sheet:
-              </p>
-              <p className="text-xs text-rose-300 font-mono font-bold bg-slate-950 p-2 rounded border border-rose-500/10 break-all">
-                {deletingFilename}
-              </p>
-              <p className="text-[10px] text-slate-500 italic mt-1">
-                This process is irreversible. This file will be cleared from your local disk database.
+              <h3 className="font-serif-brand font-bold text-[#111827] text-lg">
+                Delete Archived Ledger?
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                This will permanently remove{' '}
+                <code className="bg-rose-50 px-1.5 py-0.5 rounded font-mono text-rose-800 break-all">
+                  {deletingFilename}
+                </code>{' '}
+                from Google Sheets.
               </p>
             </div>
-            <div className="flex justify-center gap-3 pt-2">
+            <div className="flex justify-end gap-2 pt-2">
               <button
                 disabled={actionLoading}
                 onClick={() => setDeletingFilename(null)}
-                className="px-4 py-2 bg-slate-900 text-slate-300 text-xs font-bold rounded-xl"
+                className="px-4 py-2 bg-white border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 disabled={actionLoading}
                 onClick={handleDeleteConfirm}
-                className="px-5 py-2 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-xl shadow-lg shadow-rose-600/30 flex items-center gap-1 cursor-pointer"
+                className="px-4 py-2 bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold rounded-lg cursor-pointer"
               >
-                {actionLoading && <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></div>}
-                <span>Delete Permanently</span>
+                {actionLoading ? 'Deleting...' : 'Delete Permanently'}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* START NEW SHEET CONFIRM MODAL */}
+      {/* START NEW SHEET MODAL */}
       {showResetConfirm && (
-        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="cyber-panel border-cyan-500/30 rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl text-center hud-corner animate-in zoom-in-95 duration-200">
-            <div className="w-12 h-12 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 flex items-center justify-center mx-auto">
-              <Plus className="w-6 h-6 animate-pulse" />
-            </div>
-            <div className="space-y-1">
-              <h3 className="font-bold text-white text-lg font-heading">Start Fresh Ledger?</h3>
-              <p className="text-xs text-slate-400">
-                This will move your current active ledger into a backup file and initialize a new empty active sheet.
-              </p>
-            </div>
-            <div className="flex justify-center gap-3 pt-2">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 max-w-sm w-full space-y-4 shadow-2xl">
+            <h3 className="font-serif-brand font-bold text-[#111827] text-lg">
+              Start Fresh Ledger?
+            </h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Your current active sheet will be archived as a separate worksheet tab, and a fresh blank <strong>Active Contacts</strong> tab will be initialized.
+            </p>
+            <div className="flex justify-end gap-2 pt-2">
               <button
                 disabled={actionLoading}
                 onClick={() => setShowResetConfirm(false)}
-                className="px-4 py-2 bg-slate-900 text-slate-300 text-xs font-bold rounded-xl"
+                className="px-4 py-2 bg-white border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 disabled={actionLoading}
                 onClick={handleResetLedger}
-                className="px-5 py-2 neon-btn-primary text-black font-extrabold text-xs rounded-xl shadow-lg shadow-cyan-600/30 flex items-center gap-1 cursor-pointer"
+                className="btn-burgundy px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer"
               >
-                {actionLoading && <div className="w-3 h-3 border-2 border-black border-t-transparent rounded-full animate-spin"></div>}
-                <span>Create Fresh Sheet</span>
+                {actionLoading ? 'Creating...' : 'Create Fresh Sheet'}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* RENAME CONFIRM MODAL */}
+      {/* RENAME MODAL */}
       {renamingFile && (
-        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="cyber-panel border-cyan-500/30 rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl text-left hud-corner animate-in zoom-in-95 duration-200">
-            <div className="w-12 h-12 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 flex items-center justify-center mx-auto">
-              <Edit3 className="w-6 h-6 animate-pulse" />
-            </div>
-            <div className="space-y-1 text-center">
-              <h3 className="font-bold text-white text-lg font-heading">Rename Ledger File</h3>
-              <p className="text-xs text-slate-400">
-                Provide a clean, descriptive label for the ledger:
-              </p>
-              <p className="text-[10px] text-slate-500 font-mono mt-1 break-all">
-                Original: {renamingFile}
-              </p>
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 max-w-sm w-full space-y-4 shadow-2xl">
+            <div>
+              <h3 className="font-serif-brand font-bold text-[#111827] text-lg">Rename Ledger</h3>
+              <p className="text-xs text-slate-500 mt-0.5 break-all">Original: {renamingFile}</p>
             </div>
             <div className="space-y-1.5">
-              <label className="text-[10px] font-mono text-cyan-400 uppercase tracking-widest">New Label/Suffix</label>
+              <label className="text-xs font-semibold text-slate-700 block">New Ledger Label</label>
               <input
                 type="text"
                 value={newLabel}
                 onChange={(e) => setNewLabel(e.target.value)}
-                placeholder="e.g. Q3_Archive"
-                className="w-full bg-slate-950 border border-slate-850 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition"
+                placeholder="e.g. Delhi_Expo_2026"
+                className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-[#111827] focus:outline-none focus:border-[#881337] focus:bg-white transition"
               />
-              <p className="text-[9px] text-slate-500 font-mono leading-tight">
-                File will be stored as: <code className="text-cyan-300">CardSnap_Contacts_&#123;label&#125;.xlsx</code>
+              <p className="text-[11px] text-slate-400 font-mono">
+                Saved as: CardSnap_Contacts_{newLabel || 'Label'}.xlsx
               </p>
             </div>
-            <div className="flex justify-center gap-3 pt-2">
+            <div className="flex justify-end gap-2 pt-2">
               <button
                 disabled={actionLoading}
                 onClick={() => setRenamingFile(null)}
-                className="px-4 py-2 bg-slate-900 text-slate-300 text-xs font-bold rounded-xl"
+                className="px-4 py-2 bg-white border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 disabled={actionLoading || !newLabel.trim()}
                 onClick={handleRenameConfirm}
-                className="px-5 py-2 neon-btn-primary text-black font-extrabold text-xs rounded-xl shadow-lg shadow-cyan-600/30 flex items-center gap-1 cursor-pointer"
+                className="btn-burgundy px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer disabled:opacity-50"
               >
-                {actionLoading && <div className="w-3 h-3 border-2 border-black border-t-transparent rounded-full animate-spin"></div>}
-                <span>Rename Ledger</span>
+                {actionLoading ? 'Renaming...' : 'Rename Ledger'}
               </button>
             </div>
           </div>
         </div>
       )}
-
     </div>
   );
 }
