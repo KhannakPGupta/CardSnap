@@ -20,6 +20,9 @@ RUN pip install --no-cache-dir torch torchvision --extra-index-url https://downl
 # Install the rest of the Python dependencies
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Pre-download EasyOCR English weights so cold-start scans do not stall downloading models
+RUN python -c "import easyocr; easyocr.Reader(['en'], gpu=False)"
+
 # Copy the rest of the backend files
 COPY . .
 
