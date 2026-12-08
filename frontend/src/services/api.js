@@ -57,13 +57,18 @@ export async function fetchConfigStatus() {
 }
 
 export async function scanCard(file) {
+  const safeName = file?.name && /\.[a-z0-9]+$/i.test(file.name) ? file.name : `card_scan_${Date.now()}.jpg`;
   const formData = new FormData();
-  formData.append('file', file);
+  formData.append('file', file, safeName);
 
-  const res = await fetch(`${API_BASE}/scan`, {
-    method: 'POST',
-    body: formData,
-  });
+  const res = await fetchWithRetry(
+    `${API_BASE}/scan`,
+    {
+      method: 'POST',
+      body: formData,
+    },
+    { retries: 1, baseDelayMs: 2000 }
+  );
 
   let data;
   try {
