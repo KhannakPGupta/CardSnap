@@ -18,17 +18,18 @@ def process_image(image_bytes: bytes) -> tuple[np.ndarray, np.ndarray]:
     if pil_image.mode != "RGB":
         pil_image = pil_image.convert("RGB")
 
+    # Resize huge phone camera photos (12MP-50MP) before OCR to prevent Cloud Run OOM / timeouts
+    max_dim = 1600
+    w, h = pil_image.size
+    if max(w, h) > max_dim:
+        scale = max_dim / float(max(w, h))
+        new_w, new_h = max(1, int(w * scale)), max(1, int(h * scale))
+        pil_image = pil_image.resize((new_w, new_h), Image.Resampling.LANCZOS)
+
     original_rgb = np.array(pil_image)
     
     # Convert to BGR for OpenCV
     bgr_img = cv2.cvtColor(original_rgb, cv2.COLOR_RGB2BGR)
-    
-    h, w = bgr_img.shape[:2]
-    max_dim = 2400
-    if max(h, w) > max_dim:
-        scale = max_dim / float(max(h, w))
-        new_w, new_h = int(w * scale), int(h * scale)
-        bgr_img = cv2.resize(bgr_img, (new_w, new_h), interpolation=cv2.INTER_AREA)
 
     # Preprocessing pipeline
     # 1. Grayscale
