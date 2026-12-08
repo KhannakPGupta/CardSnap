@@ -1,26 +1,21 @@
 import React from 'react';
-import { 
-  BarChart3, Building, MapPin, Phone, Mail, Globe, Users, 
-  CheckCircle2, TrendingUp, Zap, Sparkles, Activity, ShieldCheck 
-} from 'lucide-react';
+import { BarChart3, Building, Phone, Mail, Globe, Users } from 'lucide-react';
 
 export default function NetworkAnalytics({ contacts }) {
   const total = contacts.length;
 
-  // Stats calculation
-  const withEmail = contacts.filter(c => Boolean(c.email)).length;
-  const withPhone = contacts.filter(c => Boolean(c.phone)).length;
-  const withWebsite = contacts.filter(c => Boolean(c.website)).length;
-  const withCompany = contacts.filter(c => Boolean(c.company)).length;
+  const withEmail = contacts.filter((c) => Boolean(c.email)).length;
+  const withPhone = contacts.filter((c) => Boolean(c.phone)).length;
+  const withWebsite = contacts.filter((c) => Boolean(c.website)).length;
+  const withCompany = contacts.filter((c) => Boolean(c.company)).length;
 
   const emailPct = total > 0 ? Math.round((withEmail / total) * 100) : 0;
   const phonePct = total > 0 ? Math.round((withPhone / total) * 100) : 0;
   const websitePct = total > 0 ? Math.round((withWebsite / total) * 100) : 0;
   const companyPct = total > 0 ? Math.round((withCompany / total) * 100) : 0;
 
-  // Companies ranking
   const companyMap = {};
-  contacts.forEach(c => {
+  contacts.forEach((c) => {
     if (c.company) {
       companyMap[c.company] = (companyMap[c.company] || 0) + 1;
     }
@@ -28,153 +23,151 @@ export default function NetworkAnalytics({ contacts }) {
 
   const sortedCompanies = Object.entries(companyMap)
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 6);
+    .slice(0, 8);
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
-      
-      {/* Sci-Fi Header Banner */}
-      <div className="cyber-panel-glow rounded-3xl p-6 sm:p-8 hud-corner relative overflow-hidden">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 flex items-center justify-center shadow-lg shadow-cyan-500/20">
-              <BarChart3 className="w-6 h-6 animate-pulse" />
+    <div className="space-y-6">
+      {/* Unified Header + KPI Strip */}
+      <section className="exec-surface rounded-2xl overflow-hidden">
+        <div className="p-6 border-b border-[#E6E2DC] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-xl bg-[#FDF2F4] border border-[#F2CCD5] text-[#7F1D3A] flex items-center justify-center shrink-0">
+              <BarChart3 className="w-5 h-5" />
             </div>
             <div>
-              <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-mono font-bold uppercase mb-1">
-                <Sparkles className="w-3 h-3 text-cyan-400" /> REAL-TIME TELEMETRY ENGINE
-              </div>
-              <h1 className="text-2xl font-extrabold text-white font-heading tracking-tight">
-                Network Intelligence & Data Analytics
+              <h1 className="font-serif-brand text-2xl font-bold text-[#18181B] tracking-tight">
+                Network Analytics
               </h1>
-              <p className="text-xs text-slate-400">Deep telemetry and coverage metrics across your business matrix.</p>
+              <p className="text-xs text-[#57534E] mt-0.5">
+                Organization distribution and data completeness across your active contact directory.
+              </p>
             </div>
           </div>
 
-          <div className="hidden md:flex items-center gap-2 font-mono text-xs text-cyan-400 bg-slate-950/80 px-4 py-2 rounded-2xl border border-cyan-500/30">
-            <Activity className="w-4 h-4 animate-spin" style={{ animationDuration: '8s' }} />
-            <span>TELEMETRY ACTIVE</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Primary Sci-Fi KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        
-        <div className="cyber-card rounded-2xl p-5 space-y-2 hud-corner">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-mono font-bold uppercase tracking-wider">
-            <span>TOTAL MATRIX</span>
-            <Users className="w-4 h-4 text-cyan-400" />
-          </div>
-          <p className="text-3xl font-extrabold text-white font-mono text-glow-cyan">{total}</p>
-          <p className="text-xs text-cyan-400 font-mono font-semibold">Scanned Contacts</p>
+          {/* Harmonized warm-stone Live Metrics badge with refined pine dot */}
+          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#FAF9F6] text-[#18181B] border border-[#E6E2DC] self-start sm:self-auto">
+            <span className="w-2 h-2 rounded-full bg-[#2F6B4F] ring-2 ring-[#2F6B4F]/20" />
+            <span>Live Directory Metrics</span>
+          </span>
         </div>
 
-        <div className="cyber-card rounded-2xl p-5 space-y-2 hud-corner">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-mono font-bold uppercase tracking-wider">
-            <span>EMAIL COVERAGE</span>
-            <Mail className="w-4 h-4 text-emerald-400" />
+        {/* Connected Segmented 4-Column KPI Row */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E6E2DC] bg-white">
+          <div className="p-5 space-y-1.5">
+            <div className="flex items-center justify-between text-[#78716C] text-[11px] font-semibold uppercase tracking-[0.08em]">
+              <span>Total Contacts</span>
+              <Users className="w-4 h-4 text-[#7F1D3A]" />
+            </div>
+            <p className="text-3xl font-bold text-[#18181B] font-mono">{total}</p>
+            <p className="text-xs text-[#78716C]">Stored in active ledger</p>
           </div>
-          <p className="text-3xl font-extrabold text-white font-mono">{emailPct}%</p>
-          <p className="text-xs text-emerald-400 font-mono font-semibold">{withEmail} of {total} contacts</p>
-        </div>
 
-        <div className="cyber-card rounded-2xl p-5 space-y-2 hud-corner">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-mono font-bold uppercase tracking-wider">
-            <span>PHONE REACH</span>
-            <Phone className="w-4 h-4 text-sky-400" />
+          <div className="p-5 space-y-1.5">
+            <div className="flex items-center justify-between text-[#78716C] text-[11px] font-semibold uppercase tracking-[0.08em]">
+              <span>Email Coverage</span>
+              <Mail className="w-4 h-4 text-[#57534E]" />
+            </div>
+            <p className="text-3xl font-bold text-[#18181B] font-mono">{emailPct}%</p>
+            <p className="text-xs text-[#57534E]">
+              {withEmail} of {total} contacts
+            </p>
           </div>
-          <p className="text-3xl font-extrabold text-white font-mono">{phonePct}%</p>
-          <p className="text-xs text-sky-400 font-mono font-semibold">{withPhone} of {total} contacts</p>
-        </div>
 
-        <div className="cyber-card rounded-2xl p-5 space-y-2 hud-corner">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-mono font-bold uppercase tracking-wider">
-            <span>WEBSITE LINKS</span>
-            <Globe className="w-4 h-4 text-purple-400" />
+          <div className="p-5 space-y-1.5">
+            <div className="flex items-center justify-between text-[#78716C] text-[11px] font-semibold uppercase tracking-[0.08em]">
+              <span>Phone Coverage</span>
+              <Phone className="w-4 h-4 text-[#57534E]" />
+            </div>
+            <p className="text-3xl font-bold text-[#18181B] font-mono">{phonePct}%</p>
+            <p className="text-xs text-[#57534E]">
+              {withPhone} of {total} contacts
+            </p>
           </div>
-          <p className="text-3xl font-extrabold text-white font-mono">{websitePct}%</p>
-          <p className="text-xs text-purple-400 font-mono font-semibold">{withWebsite} of {total} contacts</p>
-        </div>
 
-      </div>
+          <div className="p-5 space-y-1.5">
+            <div className="flex items-center justify-between text-[#78716C] text-[11px] font-semibold uppercase tracking-[0.08em]">
+              <span>Website Links</span>
+              <Globe className="w-4 h-4 text-[#57534E]" />
+            </div>
+            <p className="text-3xl font-bold text-[#18181B] font-mono">{websitePct}%</p>
+            <p className="text-xs text-[#57534E]">
+              {withWebsite} of {total} contacts
+            </p>
+          </div>
+        </div>
+      </section>
 
       {/* Breakdown Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        
         {/* Top Organizations */}
-        <div className="cyber-panel rounded-3xl p-6 space-y-4 border border-slate-800 hud-corner">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-            <h3 className="font-bold text-white text-base font-heading flex items-center gap-2">
-              <Building className="w-4 h-4 text-cyan-400" /> Organization Distribution
-            </h3>
-            <span className="text-xs font-mono text-cyan-400">{sortedCompanies.length} COMPANIES DETECTED</span>
+        <div className="exec-surface rounded-2xl p-6 space-y-4">
+          <div className="flex items-center justify-between border-b border-[#E6E2DC] pb-3.5">
+            <h2 className="font-serif-brand font-bold text-[#18181B] text-base flex items-center gap-2">
+              <Building className="w-4 h-4 text-[#7F1D3A]" />
+              <span>Top Organizations</span>
+            </h2>
+            <span className="text-xs font-medium text-[#78716C]">
+              {Object.keys(companyMap).length} companies
+            </span>
           </div>
 
-          <div className="space-y-3 font-sans">
+          <div className="space-y-2.5">
             {sortedCompanies.length > 0 ? (
               sortedCompanies.map(([comp, count], idx) => (
-                <div key={comp} className="flex items-center justify-between p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-cyan-500/30 transition">
-                  <div className="flex items-center gap-3">
-                    <span className="w-7 h-7 rounded-lg bg-cyan-500/10 text-cyan-400 font-mono font-bold text-xs flex items-center justify-center border border-cyan-500/30">
-                      #{idx + 1}
+                <div
+                  key={comp}
+                  className="flex items-center justify-between p-3 rounded-xl bg-[#FAF9F6] border border-[#E6E2DC]"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-6 h-6 rounded-md bg-white border border-[#E6E2DC] text-[#57534E] font-mono font-semibold text-xs flex items-center justify-center shrink-0">
+                      {idx + 1}
                     </span>
-                    <span className="font-bold text-white text-sm">{comp}</span>
+                    <span className="font-semibold text-[#18181B] text-sm truncate">{comp}</span>
                   </div>
-                  <span className="px-3 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 text-xs font-mono font-bold border border-cyan-500/30">
-                    {count} {count === 1 ? 'record' : 'records'}
+                  <span className="px-2.5 py-0.5 rounded-md bg-white border border-[#E6E2DC] text-[#7F1D3A] text-xs font-mono font-semibold shrink-0">
+                    {count} {count === 1 ? 'contact' : 'contacts'}
                   </span>
                 </div>
               ))
             ) : (
-              <p className="text-xs font-mono text-slate-500 py-6 text-center">No organization metrics logged yet.</p>
+              <p className="text-xs text-[#78716C] py-8 text-center">
+                No organizations recorded yet.
+              </p>
             )}
           </div>
         </div>
 
-        {/* Data Quality & Health */}
-        <div className="cyber-panel rounded-3xl p-6 space-y-4 border border-slate-800 hud-corner">
-          <div className="border-b border-slate-800 pb-3">
-            <h3 className="font-bold text-white text-base font-heading flex items-center gap-2">
-              <Zap className="w-4 h-4 text-cyan-400" /> OCR Data Completeness Index
-            </h3>
+        {/* Data Completeness */}
+        <div className="exec-surface rounded-2xl p-6 space-y-5">
+          <div className="border-b border-[#E6E2DC] pb-3.5">
+            <h2 className="font-serif-brand font-bold text-[#18181B] text-base">
+              Record Completeness
+            </h2>
           </div>
 
-          <div className="space-y-5 pt-2">
-            <div className="space-y-2">
-              <div className="flex justify-between text-xs font-mono">
-                <span className="text-slate-300">Organization Extraction</span>
-                <span className="text-cyan-400 font-bold">{companyPct}%</span>
+          <div className="space-y-5 pt-1">
+            {[
+              { label: 'Organization Name', pct: companyPct, color: '#7F1D3A' },
+              { label: 'Work Email Address', pct: emailPct, color: '#2F6B4F' },
+              { label: 'Direct Phone Number', pct: phonePct, color: '#18181B' },
+              { label: 'Company Website', pct: websitePct, color: '#78716C' },
+            ].map((row) => (
+              <div key={row.label} className="space-y-1.5">
+                <div className="flex justify-between text-xs">
+                  <span className="font-medium text-[#57534E]">{row.label}</span>
+                  <span className="font-mono font-semibold text-[#18181B]">{row.pct}%</span>
+                </div>
+                <div className="w-full h-2 bg-[#F0EDE6] rounded-full overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{ width: `${row.pct}%`, backgroundColor: row.color }}
+                  />
+                </div>
               </div>
-              <div className="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
-                <div className="h-full bg-gradient-to-r from-cyan-500 to-indigo-500 rounded-full transition-all duration-500" style={{ width: `${companyPct}%` }}></div>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex justify-between text-xs font-mono">
-                <span className="text-slate-300">Email Extraction Rate</span>
-                <span className="text-emerald-400 font-bold">{emailPct}%</span>
-              </div>
-              <div className="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
-                <div className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-500" style={{ width: `${emailPct}%` }}></div>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex justify-between text-xs font-mono">
-                <span className="text-slate-300">Phone Vector Rate</span>
-                <span className="text-sky-400 font-bold">{phonePct}%</span>
-              </div>
-              <div className="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
-                <div className="h-full bg-gradient-to-r from-sky-500 to-blue-600 rounded-full transition-all duration-500" style={{ width: `${phonePct}%` }}></div>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
-
       </div>
-
     </div>
   );
 }
