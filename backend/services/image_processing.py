@@ -3,6 +3,12 @@ import numpy as np
 from PIL import Image, ImageOps
 import io
 
+try:
+    from pillow_heif import register_heif_opener
+    register_heif_opener()
+except ImportError:
+    pass
+
 def process_image(image_bytes: bytes) -> tuple[np.ndarray, np.ndarray]:
     """
     Process image for optimal OCR extraction.
