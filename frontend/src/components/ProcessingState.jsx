@@ -1,20 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { Loader2, CheckCircle2, Cpu, Radio, Sparkles } from 'lucide-react';
+import { Loader2, CheckCircle2, ScanLine } from 'lucide-react';
 
 export default function ProcessingState() {
   const [currentStep, setCurrentStep] = useState(0);
 
   const steps = [
-    'Card Vector Ingestion Received',
-    'Executing Neural Tesseract OCR Pipeline',
-    'Parsing Contact Entities & Phone/Email Patterns',
-    'Synthesizing Structured Contact Record'
+    'Uploading optimized business card image',
+    'Reading printed text via OCR engine',
+    'Identifying name, company, phone, and email',
+    'Preparing structured contact record',
   ];
 
   useEffect(() => {
     const timer1 = setTimeout(() => setCurrentStep(1), 600);
-    const timer2 = setTimeout(() => setCurrentStep(2), 1400);
-    const timer3 = setTimeout(() => setCurrentStep(3), 2200);
+    const timer2 = setTimeout(() => setCurrentStep(2), 1600);
+    const timer3 = setTimeout(() => setCurrentStep(3), 2600);
 
     return () => {
       clearTimeout(timer1);
@@ -24,55 +24,50 @@ export default function ProcessingState() {
   }, []);
 
   return (
-    <div className="max-w-md mx-auto my-8 cyber-panel-glow rounded-3xl p-8 text-center space-y-6 hud-corner">
-      
-      {/* Animated Sci-Fi Radar Scanner */}
-      <div className="relative w-24 h-24 mx-auto flex items-center justify-center">
-        <div className="absolute inset-0 rounded-full border-2 border-cyan-500/30 animate-ping"></div>
-        <div className="absolute inset-2 rounded-full border border-purple-500/40 animate-radar"></div>
-        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-purple-600/20 border border-cyan-400 flex items-center justify-center text-cyan-400 shadow-xl shadow-cyan-500/30">
-          <Cpu className="w-8 h-8 text-cyan-400 animate-pulse" />
-        </div>
+    <div className="max-w-md mx-auto my-6 bg-slate-50 border border-slate-200 rounded-2xl p-7 text-center space-y-5">
+      <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-[#881337] mx-auto">
+        <ScanLine className="w-7 h-7 animate-pulse" />
       </div>
 
       <div className="space-y-1">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs font-mono font-bold uppercase">
-          <Sparkles className="w-3.5 h-3.5 animate-spin" /> OCR AI PIPELINE ACTIVE
-        </div>
-        <h3 className="text-2xl font-extrabold text-white font-heading tracking-tight">Processing Visual Document</h3>
-        <p className="text-xs text-slate-400 font-mono">NEURAL EXTRACTOR EXECUTING IN REAL-TIME</p>
+        <h3 className="font-serif-brand text-xl font-bold text-[#111827]">
+          Scanning Business Card
+        </h3>
+        <p className="text-xs text-slate-500">
+          Extracting contact details automatically...
+        </p>
       </div>
 
-      {/* Progress HUD Steps */}
-      <div className="bg-slate-950/80 rounded-2xl p-4 border border-slate-800 text-left space-y-3 font-mono text-xs">
+      <div className="bg-white rounded-xl p-4 border border-slate-200 text-left space-y-2.5 text-xs">
         {steps.map((stepName, idx) => {
           const isDone = idx < currentStep;
           const isCurrent = idx === currentStep;
 
           return (
-            <div key={idx} className="flex items-center gap-3">
+            <div key={idx} className="flex items-center gap-2.5">
               {isDone ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               ) : isCurrent ? (
-                <Radio className="w-4 h-4 text-cyan-400 animate-pulse shrink-0" />
+                <Loader2 className="w-4 h-4 text-[#881337] animate-spin shrink-0" />
               ) : (
-                <div className="w-4 h-4 rounded-full border border-slate-700 shrink-0"></div>
+                <div className="w-4 h-4 rounded-full border border-slate-300 shrink-0" />
               )}
 
-              <span className={`font-medium ${
-                isDone
-                  ? 'text-emerald-300'
-                  : isCurrent
-                  ? 'text-cyan-300 font-bold text-glow-cyan'
-                  : 'text-slate-500'
-              }`}>
+              <span
+                className={
+                  isDone
+                    ? 'text-emerald-800 font-medium'
+                    : isCurrent
+                    ? 'text-[#111827] font-semibold'
+                    : 'text-slate-400'
+                }
+              >
                 {stepName}
               </span>
             </div>
           );
         })}
       </div>
-
     </div>
   );
 }
