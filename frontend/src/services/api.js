@@ -1,9 +1,13 @@
+export const IS_LOCAL_ENV =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
 const getBackendUrl = () => {
   if (import.meta.env.VITE_API_BASE_URL) {
     return import.meta.env.VITE_API_BASE_URL;
   }
   // If running locally in browser (localhost / 127.0.0.1), default to local backend port 8000
-  if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+  if (IS_LOCAL_ENV) {
     return 'http://localhost:8000';
   }
   return 'https://cardsnap-backend-856868075880.asia-south2.run.app';
@@ -12,10 +16,33 @@ const getBackendUrl = () => {
 export const BACKEND_URL = getBackendUrl();
 const API_BASE = BACKEND_URL ? `${BACKEND_URL}/api` : '/api';
 
+const TRANSIENT_STATUSES = new Set([502, 503, 504]);
+
+async function fetchWithRetry(url, options = {}, { retries = 3, baseDelayMs = 1500 } = {}) {
+  let lastError;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetch(url, options);
+      if (res.ok || !TRANSIENT_STATUSES.has(res.status) || attempt === retries) {
+        return res;
+      }
+      lastError = new Error(`Transient server error (${res.status})`);
+    } catch (err) {
+      lastError = err;
+      if (attempt === retries) {
+        throw err;
+      }
+    }
+    const delay = baseDelayMs * Math.pow(1.6, attempt);
+    await new Promise((resolve) => setTimeout(resolve, delay));
+  }
+  throw lastError;
+}
+
 export async function fetchConfigStatus() {
   try {
-    const res = await fetch(`${API_BASE}/config/status`);
-    if (!res.ok) throw new Error('Failed to fetch status');
+    const res = await fetchWithRetry(`${API_BASE}/config/status`, {}, { retries: 3, baseDelayMs: 1500 });
+    if (!res.ok) throw new Error(`Failed to fetch status (${res.status})`);
     return await res.json();
   } catch (error) {
     console.error('Config status error:', error);
@@ -82,7 +109,7 @@ export async function saveContact(contactData) {
 }
 
 export async function fetchContacts() {
-  const res = await fetch(`${API_BASE}/contacts`);
+  const res = await fetchWithRetry(`${API_BASE}/contacts`, {}, { retries: 3, baseDelayMs: 1500 });
   if (!res.ok) throw new Error(`Server error (${res.status}): Failed to fetch contacts`);
   try {
     return await res.json();
@@ -130,7 +157,7 @@ export async function resetContactsSheet() {
 }
 
 export async function fetchLedgers() {
-  const res = await fetch(`${API_BASE}/ledgers`);
+  const res = await fetchWithRetry(`${API_BASE}/ledgers`, {}, { retries: 2, baseDelayMs: 1200 });
   if (!res.ok) throw new Error(`Server error (${res.status}): Failed to fetch ledgers`);
   try {
     return await res.json();
@@ -170,7 +197,7 @@ export async function deleteLedger(filename) {
 }
 
 export async function fetchDuplicates() {
-  const res = await fetch(`${API_BASE}/contacts/duplicates`);
+  const res = await fetchWithRetry(`${API_BASE}/contacts/duplicates`, {}, { retries: 2, baseDelayMs: 1200 });
   if (!res.ok) throw new Error(`Server error (${res.status}): Failed to fetch duplicates`);
   try {
     return await res.json();
