@@ -40,6 +40,7 @@ import {
   BACKEND_URL,
 } from '../services/api';
 import SmartMerge from './SmartMerge';
+import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
 function getInitials(name, company) {
   const src = (name || company || 'CS').trim();
@@ -119,6 +120,8 @@ export default function Dashboard({
 
   const [duplicateClusters, setDuplicateClusters] = useState([]);
   const [showMergeWizard, setShowMergeWizard] = useState(false);
+
+  useBodyScrollLock(Boolean(mobileDetailContact || deletingContact || showResetConfirm));
 
   const loadDuplicates = async () => {
     try {
@@ -755,7 +758,7 @@ export default function Dashboard({
                 <span>{activeLedgerName}</span>
               </div>
 
-              <div className="divide-y divide-[#F0EDE6] max-h-[600px] overflow-y-auto flex-1">
+              <div className="divide-y divide-[#F0EDE6] lg:max-h-[600px] lg:overflow-y-auto flex-1">
                 {filteredContacts.map((contact) => {
                   const isSelected = activeContact?.id === contact.id;
                   return (
@@ -894,8 +897,19 @@ export default function Dashboard({
 
       {/* MOBILE CONTACT DOSSIER MODAL */}
       {mobileDetailContact && (
-        <div className="lg:hidden fixed inset-0 z-50 bg-stone-950/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="bg-[#FAF9F6] border border-[#E6E2DC] rounded-t-2xl sm:rounded-2xl p-5 w-full max-w-lg max-h-[88vh] overflow-y-auto shadow-2xl">
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMobileDetailContact(null);
+          }}
+          className="lg:hidden fixed inset-0 z-50 bg-stone-950/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Contact details"
+            className="bg-[#FAF9F6] border border-[#E6E2DC] rounded-t-2xl sm:rounded-2xl p-5 w-full max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain shadow-2xl"
+            style={{ WebkitOverflowScrolling: 'touch' }}
+          >
             {renderDossierContent(mobileDetailContact, true)}
           </div>
         </div>
@@ -1024,6 +1038,16 @@ function ContactFormModal({
   saving,
   submitLabel,
 }) {
+  useBodyScrollLock(true);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && !saving) onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [saving, onClose]);
+
   const fields = [
     { key: 'name', label: 'Full Name', placeholder: 'e.g. Aarav Mehta', icon: Users },
     { key: 'job_title', label: 'Job Title', placeholder: 'e.g. Managing Director', icon: Briefcase },
@@ -1037,12 +1061,20 @@ function ContactFormModal({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 bg-stone-950/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !saving) onClose();
+      }}
+      className="fixed inset-0 z-50 bg-stone-950/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+    >
       <form
         onSubmit={onSubmit}
-        className="bg-white border border-[#E6E2DC] rounded-2xl p-6 max-w-xl w-full shadow-2xl space-y-5 my-6"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="bg-white border border-[#E6E2DC] rounded-t-2xl sm:rounded-2xl max-w-xl w-full max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl"
       >
-        <div className="flex items-start justify-between border-b border-[#E6E2DC] pb-4">
+        <div className="shrink-0 flex items-start justify-between border-b border-[#E6E2DC] px-5 sm:px-6 py-4 bg-white">
           <div>
             <h3 className="font-serif-brand text-xl font-bold text-[#18181B]">{title}</h3>
             <p className="text-xs text-[#57534E] mt-0.5">{subtitle}</p>
@@ -1050,6 +1082,7 @@ function ContactFormModal({
           <button
             type="button"
             onClick={onClose}
+            disabled={saving}
             aria-label="Close modal"
             className="p-1.5 rounded-lg text-[#78716C] hover:text-[#18181B] hover:bg-[#FAF9F6] cursor-pointer"
           >
@@ -1057,7 +1090,10 @@ function ContactFormModal({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+        <div
+          className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 sm:px-6 py-4 grid grid-cols-1 sm:grid-cols-2 gap-3.5"
+          style={{ WebkitOverflowScrolling: 'touch' }}
+        >
           {fields.map(({ key, label, placeholder, full }) => (
             <div key={key} className={`space-y-1 ${full ? 'sm:col-span-2' : ''}`}>
               <label className="text-[11px] font-semibold text-[#57534E] block">{label}</label>
@@ -1066,18 +1102,18 @@ function ContactFormModal({
                 value={contact[key] || ''}
                 onChange={(e) => onChange({ ...contact, [key]: e.target.value })}
                 placeholder={placeholder}
-                className="exec-input w-full px-3 py-2 rounded-lg placeholder-[#A8A29E]"
+                className="exec-input w-full px-3 py-2 rounded-lg text-base sm:text-xs placeholder-[#A8A29E]"
               />
             </div>
           ))}
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E6E2DC]">
+        <div className="shrink-0 flex items-center justify-end gap-2 px-5 sm:px-6 py-3.5 border-t border-[#E6E2DC] bg-[#FAF9F6]">
           <button
             type="button"
             disabled={saving}
             onClick={onClose}
-            className="px-4 py-2 rounded-lg border border-[#D6D0C6] bg-white text-[#57534E] text-xs font-semibold hover:bg-[#FAF9F6] cursor-pointer"
+            className="px-4 py-2 rounded-lg border border-[#D6D0C6] bg-white text-[#57534E] text-xs font-semibold hover:bg-[#F3F0EA] cursor-pointer"
           >
             Cancel
           </button>
