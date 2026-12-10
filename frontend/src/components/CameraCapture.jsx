@@ -1,8 +1,10 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { Camera, RefreshCw, CheckCircle2, AlertTriangle, X, Smartphone } from 'lucide-react';
 import { normalizeCardImage } from '../utils/imageNormalize';
+import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
 export default function CameraCapture({ onCapture, onClose }) {
+  useBodyScrollLock(true);
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const streamRef = useRef(null);
@@ -32,7 +34,7 @@ export default function CameraCapture({ onCapture, onClose }) {
     setVideoReady(false);
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setError('Live camera preview is not supported on this browser. Use Phone Camera App below instead.');
+      setError('Live camera preview is not supported on this browser. Tap Click Picture below instead.');
       return;
     }
 
@@ -62,7 +64,7 @@ export default function CameraCapture({ onCapture, onClose }) {
       setCameraActive(true);
     } catch (err) {
       console.error('Camera access error:', err);
-      setError('Could not access live camera stream. Check permissions or use Phone Camera App below.');
+      setError('Could not access live camera stream. Check permissions or tap Click Picture below.');
       setCameraActive(false);
     }
   }, [stopCamera]);
@@ -99,7 +101,7 @@ export default function CameraCapture({ onCapture, onClose }) {
     const video = videoRef.current;
     const canvas = canvasRef.current;
     if (!video || !canvas || !video.videoWidth || !video.videoHeight || video.readyState < 2) {
-      setError('Camera feed is still initializing. Wait a moment and try again, or use Phone Camera App.');
+      setError('Camera feed is still initializing. Wait a moment and try again, or tap Click Picture.');
       return;
     }
 
@@ -166,8 +168,18 @@ export default function CameraCapture({ onCapture, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-      <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl flex flex-col">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleClose();
+      }}
+      className="fixed inset-0 bg-stone-950/70 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Camera Capture"
+        className="bg-white border border-[#E6E2DC] rounded-t-2xl sm:rounded-2xl max-w-2xl w-full max-h-[92dvh] overflow-hidden shadow-2xl flex flex-col"
+      >
         <input
           ref={nativeCameraInputRef}
           type="file"
@@ -178,21 +190,23 @@ export default function CameraCapture({ onCapture, onClose }) {
         />
 
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-[#111827]">
-            <Camera className="w-5 h-5 text-[#881337]" />
+        <div className="shrink-0 px-5 py-3.5 border-b border-[#E6E2DC] flex items-center justify-between bg-white">
+          <div className="flex items-center gap-2 text-[#18181B]">
+            <Camera className="w-5 h-5 text-[#7F1D3A]" />
             <span className="font-serif-brand font-bold text-base">Camera Capture</span>
           </div>
           <button
+            type="button"
             onClick={handleClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+            aria-label="Close camera"
+            className="p-1.5 rounded-lg text-[#78716C] hover:text-[#18181B] hover:bg-[#FAF9F6] transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Viewport */}
-        <div className="relative bg-slate-950 flex-1 min-h-[340px] sm:min-h-[420px] flex items-center justify-center overflow-hidden">
+        <div className="relative bg-stone-950 flex-1 min-h-[260px] sm:min-h-[380px] flex items-center justify-center overflow-hidden">
           {error ? (
             <div className="p-8 text-center max-w-md space-y-4">
               <AlertTriangle className="w-10 h-10 text-amber-400 mx-auto" />
@@ -247,7 +261,7 @@ export default function CameraCapture({ onCapture, onClose }) {
         </div>
 
         {/* Controls */}
-        <div className="p-4 border-t border-slate-200 bg-white flex flex-wrap items-center justify-center gap-3">
+        <div className="shrink-0 p-4 border-t border-[#E6E2DC] bg-white flex flex-wrap items-center justify-center gap-3">
           {!capturedImage && cameraActive && (
             <>
               <button
