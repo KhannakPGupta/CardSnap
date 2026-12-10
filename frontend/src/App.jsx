@@ -243,16 +243,16 @@ export default function App() {
               })}
             </nav>
 
-            {/* Active Ledger Switcher cleanly aligned on the right of Tier 2 */}
+            {/* Active Ledger Switcher cleanly aligned on desktop/tablet, compact row on small phones */}
             {ledgers.length > 0 && (
-              <div className="hidden sm:flex items-center py-1.5 relative shrink-0">
+              <div className="flex items-center py-1.5 relative shrink-0 w-full sm:w-auto border-t sm:border-t-0 border-[#E6E2DC]/80">
                 <FileSpreadsheet className="w-3.5 h-3.5 text-[#78716C] absolute left-2.5 pointer-events-none" />
                 <select
                   value={activeLedger?.filename || ''}
                   onChange={handleLedgerSwitch}
                   disabled={switchingLedger}
                   aria-label="Switch active ledger"
-                  className="appearance-none pl-8 pr-7 py-1 rounded-md border border-[#D6D0C6] bg-white hover:bg-[#FAF9F6] text-xs font-medium text-[#18181B] cursor-pointer focus:outline-none focus:border-[#7F1D3A] transition max-w-[210px] truncate"
+                  className="w-full sm:w-auto appearance-none pl-8 pr-7 py-1 rounded-md border border-[#D6D0C6] bg-white hover:bg-[#FAF9F6] text-xs font-medium text-[#18181B] cursor-pointer focus:outline-none focus:border-[#7F1D3A] transition sm:max-w-[210px] truncate"
                 >
                   {ledgers.map((l) => (
                     <option key={l.filename} value={l.filename}>

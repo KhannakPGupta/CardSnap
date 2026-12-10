@@ -210,6 +210,16 @@ export default function ContactGeoMap({ contacts }) {
     }
   }, [geocodedContacts]);
 
+  // Clean up Leaflet instance on unmount
+  useEffect(() => {
+    return () => {
+      if (mapInstance.current) {
+        mapInstance.current.remove();
+        mapInstance.current = null;
+      }
+    };
+  }, []);
+
   const handleFocusContact = (contact) => {
     if (!mapInstance.current || !contact.lat || !contact.lng) return;
 
