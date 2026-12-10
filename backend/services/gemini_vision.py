@@ -11,7 +11,11 @@ from models.contact import ContactScanResult, FieldConfidence
 logger = logging.getLogger("cardsnap.gemini_vision")
 
 GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-DEFAULT_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"]
+DEFAULT_MODELS = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash",
+    "gemini-flash-lite-latest",
+]
 
 EXTRACTION_PROMPT = """You are a high-precision business card OCR and structured contact extractor.
 Carefully read ALL text visible on the business card image — including logos, headers, multi-column layouts, fine print, and multi-line addresses.
@@ -261,3 +265,4 @@ def extract_card_with_gemini(jpeg_bytes: bytes, timeout_seconds: int = 18) -> Op
 
     logger.error("All Gemini Vision attempts failed (%s); falling back to local OCR.", last_error)
     return None
+
