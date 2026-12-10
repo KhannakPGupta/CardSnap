@@ -16,10 +16,12 @@ from models.contact import (
     RenameLedgerRequest
 )
 from utils.validation import validate_image_file
-from services.image_processing import process_image
+from services.image_processing import prepare_card_image, enhance_for_ocr
+from services.gemini_vision import extract_card_with_gemini, is_gemini_configured
 from services.ocr import run_ocr
 from services.extractor import extract_contact_info
 from services.google_sheets import (
+    get_gspread_client,
     is_google_sheets_configured,
     get_contact_count,
     append_contact_to_sheet,
@@ -84,7 +86,10 @@ def download_vcard():
 
 @router.get("/health")
 def health_check():
-    return {"status": "ok"}
+    return {
+        "status": "ok",
+        "ocr_engine": "gemini-vision" if is_gemini_configured() else "rapidocr-onnx",
+    }
 
 @router.get("/config/status", response_model=ConfigStatusResponse)
 def get_config_status():
@@ -226,20 +231,28 @@ async def scan_business_card(file: UploadFile = File(...)):
     try:
         contents = await file.read()
         validate_image_file(file, contents)
-        
-        # Image processing
-        processed_img, original_img = process_image(contents)
-        
-        ocr_results = run_ocr(original_img)
+
+        # Fast single-pass EXIF correction + resize + JPEG encode (~30ms)
+        original_rgb, jpeg_bytes = prepare_card_image(contents)
+
+        # 1. Primary: Gemini Flash Vision (~1.5-2.5s, semantic structured extraction)
+        gemini_result = extract_card_with_gemini(jpeg_bytes)
+        if gemini_result is not None:
+            return gemini_result
+
+        # 2. Automatic fast local fallback: RapidOCR (ONNX) (~2-3s on CPU)
+        ocr_results = run_ocr(original_rgb)
         if not ocr_results:
-            ocr_results = run_ocr(processed_img)
-            
+            # Lazily enhance contrast/sharpness ONLY if raw pass returned no text
+            enhanced_img = enhance_for_ocr(original_rgb)
+            ocr_results = run_ocr(enhanced_img)
+
         if not ocr_results:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="We couldn't read this card clearly. Try taking a sharper, better-lit photo."
+                detail="We couldn't read this card clearly. Try taking a sharper, better-lit photo.",
             )
-            
+
         extracted_result = extract_contact_info(ocr_results)
         extracted_result.card_image_filename = ""
         return extracted_result
@@ -250,7 +263,7 @@ async def scan_business_card(file: UploadFile = File(...)):
         logger.error(f"Error scanning business card: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to process business card: {str(e)}"
+            detail=f"Failed to process business card: {str(e)}",
         )
 
 @router.post("/save-contact", response_model=SaveContactResponse)
