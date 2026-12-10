@@ -21,6 +21,7 @@ import {
   renameLedger,
   BACKEND_URL,
 } from '../services/api';
+import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
 export default function LedgerHistory({ onLedgerChanged }) {
   const [ledgers, setLedgers] = useState([]);
@@ -33,6 +34,8 @@ export default function LedgerHistory({ onLedgerChanged }) {
   const [actionLoading, setActionLoading] = useState(false);
   const [renamingFile, setRenamingFile] = useState(null);
   const [newLabel, setNewLabel] = useState('');
+
+  useBodyScrollLock(Boolean(deletingFilename || activatingFilename || showResetConfirm || renamingFile));
 
   const loadLedgers = async () => {
     setLoading(true);
@@ -447,22 +450,27 @@ export default function LedgerHistory({ onLedgerChanged }) {
 
       {/* RENAME MODAL */}
       {renamingFile && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 max-w-sm w-full space-y-4 shadow-2xl">
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !actionLoading) setRenamingFile(null);
+          }}
+          className="fixed inset-0 z-50 bg-stone-950/50 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="bg-white border border-[#E6E2DC] rounded-2xl p-6 max-w-sm w-full max-h-[90dvh] overflow-y-auto overscroll-contain space-y-4 shadow-2xl">
             <div>
-              <h3 className="font-serif-brand font-bold text-[#111827] text-lg">Rename Ledger</h3>
-              <p className="text-xs text-slate-500 mt-0.5 break-all">Original: {renamingFile}</p>
+              <h3 className="font-serif-brand font-bold text-[#18181B] text-lg">Rename Ledger</h3>
+              <p className="text-xs text-[#57534E] mt-0.5 break-all">Original: {renamingFile}</p>
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700 block">New Ledger Label</label>
+              <label className="text-xs font-semibold text-[#57534E] block">New Ledger Label</label>
               <input
                 type="text"
                 value={newLabel}
                 onChange={(e) => setNewLabel(e.target.value)}
                 placeholder="e.g. Delhi_Expo_2026"
-                className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-[#111827] focus:outline-none focus:border-[#881337] focus:bg-white transition"
+                className="exec-input w-full rounded-lg px-3 py-2 text-base sm:text-xs"
               />
-              <p className="text-[11px] text-slate-400 font-mono">
+              <p className="text-[11px] text-[#78716C] font-mono">
                 Saved as: CardSnap_Contacts_{newLabel || 'Label'}.xlsx
               </p>
             </div>
@@ -470,7 +478,7 @@ export default function LedgerHistory({ onLedgerChanged }) {
               <button
                 disabled={actionLoading}
                 onClick={() => setRenamingFile(null)}
-                className="px-4 py-2 bg-white border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg cursor-pointer"
+                className="px-4 py-2 bg-white border border-[#D6D0C6] text-[#57534E] text-xs font-semibold rounded-lg cursor-pointer"
               >
                 Cancel
               </button>

@@ -19,8 +19,20 @@ import {
   User,
 } from 'lucide-react';
 import { fetchDuplicates, mergeDuplicates } from '../services/api';
+import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
 export default function SmartMerge({ isOpen, onClose, onMerged }) {
+  useBodyScrollLock(isOpen);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   const [clusters, setClusters] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -137,37 +149,54 @@ export default function SmartMerge({ isOpen, onClose, onMerged }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 max-w-6xl w-full max-h-[90vh] overflow-y-auto space-y-5 shadow-2xl flex flex-col justify-between">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 pb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 flex items-center justify-center">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 bg-stone-950/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Smart Duplicate Merge"
+        className="bg-white border border-[#E6E2DC] rounded-t-2xl sm:rounded-2xl max-w-6xl w-full max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl"
+      >
+        {/* Pinned Header */}
+        <div className="shrink-0 flex items-center justify-between border-b border-[#E6E2DC] px-5 sm:px-6 py-4 bg-white">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-[#FDF8EC] border border-[#EAD5A2] text-[#92400E] flex items-center justify-center shrink-0">
               <GitMerge className="w-5 h-5" />
             </div>
-            <div>
-              <h2 className="font-serif-brand text-xl font-bold text-[#111827] flex items-center gap-2">
+            <div className="min-w-0">
+              <h2 className="font-serif-brand text-lg sm:text-xl font-bold text-[#18181B] flex flex-wrap items-center gap-2">
                 <span>Smart Duplicate Merge</span>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 font-sans font-semibold">
+                <span className="text-xs px-2 py-0.5 rounded-full bg-[#FAF9F6] text-[#57534E] border border-[#E6E2DC] font-sans font-semibold">
                   {clusters.length} group{clusters.length === 1 ? '' : 's'}
                 </span>
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#57534E] truncate">
                 Consolidate overlapping contacts sharing the same phone, email, or similar name.
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+            aria-label="Close duplicate merge"
+            className="p-2 rounded-lg text-[#78716C] hover:text-[#18181B] hover:bg-[#FAF9F6] cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
+        {/* Scrollable Body */}
+        <div
+          className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-6"
+          style={{ WebkitOverflowScrolling: 'touch' }}
+        >
         {loading && clusters.length === 0 ? (
           <div className="py-16 text-center space-y-3">
-            <div className="w-8 h-8 border-2 border-[#881337] border-t-transparent rounded-full animate-spin mx-auto" />
+            <div className="w-8 h-8 border-2 border-[#7F1D3A] border-t-transparent rounded-full animate-spin mx-auto" />
             <p className="text-xs text-slate-500">Checking directory for duplicate contacts...</p>
           </div>
         ) : error ? (
@@ -342,20 +371,20 @@ export default function SmartMerge({ isOpen, onClose, onMerged }) {
                         type="text"
                         value={selectedFields[key]}
                         onChange={(e) => handleFieldChange(key, e.target.value)}
-                        className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-[#111827] focus:outline-none focus:border-[#881337] transition"
+                        className="w-full bg-white border border-[#D6D0C6] rounded-lg px-3 py-1.5 text-base sm:text-xs text-[#18181B] focus:outline-none focus:border-[#7F1D3A] transition"
                       />
                     </div>
                   ))}
 
                   <div className="space-y-1">
-                    <label className="text-[10px] font-semibold text-slate-500 uppercase">
+                    <label className="text-[10px] font-semibold text-[#57534E] uppercase">
                       Notes
                     </label>
                     <textarea
                       value={selectedFields.notes}
                       onChange={(e) => handleFieldChange('notes', e.target.value)}
                       rows={2}
-                      className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-[#111827] focus:outline-none focus:border-[#881337] transition resize-none"
+                      className="w-full bg-white border border-[#D6D0C6] rounded-lg px-3 py-1.5 text-base sm:text-xs text-[#18181B] focus:outline-none focus:border-[#7F1D3A] transition resize-none"
                     />
                   </div>
                 </div>
@@ -372,6 +401,7 @@ export default function SmartMerge({ isOpen, onClose, onMerged }) {
             </div>
           </div>
         )}
+        </div>
       </div>
     </div>
   );
